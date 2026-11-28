@@ -207,6 +207,7 @@ vanguard-strata/
 │       │   │   ├── media/MediaStorageService.kt        # 8 KB streaming media ingestion, SHA-256 verify, retrieval
 │       │   │   ├── routes/
 │       │   │   │   ├── StrataRoutes.kt                 # Auth, structures, media upload/download, ledger sync, WS
+│       │   │   │   ├── StrataWebConsole.kt             # Pure-Kotlin monochrome web command console served at GET /
 │       │   │   │   └── TelemetryHub.kt                 # SharedFlow event fan-out for /ws/v1/command-stream
 │       │   │   └── security/
 │       │   │       ├── AuthService.kt                  # HS256 JWT mint/verify + refresh token family rotation
@@ -262,12 +263,12 @@ vanguard-strata/
 │   │       │   └── SyntheticTelemetrySource.kt         # Realistic 60 Hz synthetic waveform (Desktop & emulator)
 │   │       ├── jvmMain/.../JvmMediaCaptureBridge.kt    # Desktop AWT vector flattening + streaming SHA-256
 │   │       └── commonTest/.../StructuralSignalProcessorTest.kt        # Gravity filter, tare & frequency DSP tests
-│   ├── core-designsystem/                              # Monochrome UI Theme & Zero-Allocation Canvases
+│   ├── core-designsystem/                              # White, Black & Grey UI Theme & Zero-Allocation Canvases
 │   │   ├── build.gradle.kts
 │   │   └── src/commonMain/kotlin/io/vanguard/strata/client/designsystem/
-│   │       ├── StrataTheme.kt                          # Black/grey/white palette, semantic accents, tabular mono type
-│   │       ├── StrataComponents.kt                     # Hairline panels, 48dp touch buttons, status badges, sync bar
-│   │       └── StrataCanvas.kt                         # BlueprintPinCanvas (0.5x-8.0x), inclinometer, oscilloscope
+│   │       ├── StrataTheme.kt                          # Crisp white, black, and neutral grey palette & tabular mono type
+│   │       ├── StrataComponents.kt                     # Hairline white panels, matte black 48dp buttons, monochrome sync bar
+│   │       └── StrataCanvas.kt                         # White CAD BlueprintPinCanvas (0.5x-8.0x), inclinometer, oscilloscope
 │   └── composeApp/                                     # MVI Screens, ViewModels, DI & Desktop Entry Point
 │       ├── build.gradle.kts
 │       └── src/
@@ -319,13 +320,13 @@ vanguard-strata/
 | :--- | :--- |
 | `build-logic/` | Custom Gradle Kotlin DSL convention plugins (`strata.kmp.library`, `strata.compose.feature`, `strata.ktor.server`, `strata.detekt`) |
 | `:strata-contracts` | Shared `@Serializable` DTOs, polymorphic checklist schemas, `@JvmInline value class` types, `LedgerHasher`, `InspectionValidator`, `StrataClock` |
-| `:strata-engine-server` | Ktor Netty API server, pure-Kotlin HS256 JWT + token-family reuse revocation, Okio PBKDF2 hashing, Exposed DSL + HikariCP, pure-Kotlin `SchemaMigrationRunner`, 8 KB streaming media vault (`POST /api/v1/media/upload` + `GET /api/v1/media/{filename}`), `/ws/v1/command-stream`, `/health/live`, `/health/ready` |
+| `:strata-engine-server` | Ktor Netty API server, Pure-Kotlin web Command Console (`GET /`), HS256 JWT + token-family reuse revocation, Okio PBKDF2 hashing, Exposed DSL + HikariCP, pure-Kotlin `SchemaMigrationRunner`, 8 KB streaming media vault (`POST /api/v1/media/upload` + `GET /api/v1/media/{filename}`), `/ws/v1/command-stream`, `/health/live`, `/health/ready` |
 | `:strata-terminal-client:core-model` | Client domain models (`CachedStructure`, `DraftInspectionPayload`, `LocalInspection`, `CredentialStore`, `SyncBannerStatus`) |
 | `:strata-terminal-client:core-database` | SQLDelight schema (`StrataLedger.sq`), SQLite 3.18+ safe `INSERT OR IGNORE` + `UPDATE` queries, `PRAGMA quick_check` / `foreign_key_check`, `LocalLedgerRepository` |
 | `:strata-terminal-client:core-network` | Platform credential vaults (`AndroidKeystoreCredentialStore`, `DesktopEncryptedCredentialStore`), single-flight 401 token refresher (`Mutex`), streaming file upload & filtered WebSocket reconnect loop |
 | `:strata-terminal-client:core-sync` | `SyncEngine` serialized outbox drainage, resumable media-first upload ordering, capped exponential backoff (`2s..300s`, 50%-100% jitter) |
 | `:strata-terminal-client:core-telemetry` | Low-pass gravity filter (`alpha = 0.85`), Exynos `timestampNanos <= 0` wake-up guard, `120`-sample primitive circular ring buffer, tare calibration, JVM vector-flattened media bridge |
-| `:strata-terminal-client:core-designsystem` | Monochrome black, charcoal-grey, and white design system (`#09090B`, `#121215`, `#27272A`, `#FAFAFA`) with semantic status badges, tabular monospace numerals, hoisted-`Path` oscilloscope, and `0.5x-8.0x` `BlueprintPinCanvas` |
+| `:strata-terminal-client:core-designsystem` | Crisp white, black, and neutral grey architectural design system (`#F5F5F7` canvas, `#FFFFFF` panels, `#D4D4D8` hairline borders, `#0A0A0A` primary ink and actions), tabular monospace numerals, hoisted-`Path` oscilloscope, and `0.5x-8.0x` `BlueprintPinCanvas` |
 | `:strata-terminal-client:composeApp` | Shared 8-screen Android/Field UI + 4-view Desktop Command Center (`LiveOperationsBoard`, `BlueprintHeatmapView`, `LedgerAuditConsole`, `StructureSchemaBuilderView`) |
 | `:strata-android-app` | Thin Android application host binding `AndroidStructuralSensorManager`, CameraX `AndroidCameraMediaBridge`, WorkManager `OutboxSyncWorker`, and `Lifecycle.State.STARTED` sensor collection |
 
@@ -339,9 +340,9 @@ vanguard-strata/
 - **Android SDK Platform 36** (`strata.android.compileSdk=36` in `gradle.properties`)
 - **Docker** (optional, for running Ktor server + PostgreSQL 16 via Docker Compose)
 
-### 1. Start the Ktor Backend Server
+### 1. Start the Ktor Backend Server & Web Command Console
 
-Without PostgreSQL configured, the server boots directly on an embedded PostgreSQL-compatibility H2 database (`./strata-local-db`), executes pure-Kotlin SQL migrations (`V1` and `V2`), and seeds realistic civil infrastructure assets (`BR-204`, `TN-09`, `BR-118`):
+Without PostgreSQL configured, the server boots directly on an embedded PostgreSQL-compatibility H2 database (`./strata-local-db`), executes pure-Kotlin SQL migrations (`V1` and `V2`), seeds realistic civil infrastructure assets (`BR-204`, `TN-09`, `BR-118`), and serves the monochrome Web Command Console at `GET /` (port priority: `STRATA_PORT` -> `DEFAULT_APP_PORT` -> `PORT` -> `8080`):
 
 ```bash
 ./gradlew :strata-engine-server:run

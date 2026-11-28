@@ -197,25 +197,31 @@ private fun CriticalHazardBanner(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(StrataColors.HazardCrimson.copy(alpha = 0.2f))
-            .border(BorderStroke(1.dp, StrataColors.HazardCrimson))
+            .background(StrataColors.TextPrimary)
+            .border(BorderStroke(1.dp, StrataColors.TextPrimary))
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "CRITICAL HAZARD ALERT [${alert.structureCode}] :: ${alert.summary}",
-            style = StrataTypography.MonoData.copy(color = StrataColors.TextPrimary, fontWeight = FontWeight.Bold),
+            text = "CRITICAL HAZARD [${alert.structureCode}] · ${alert.summary}",
+            style = StrataTypography.MonoData.copy(color = StrataColors.SlateSurface, fontWeight = FontWeight.Bold),
             modifier = Modifier.weight(1f)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StrataPrimaryButton(
                 text = "JUMP TO PIN",
                 onClick = onJump,
-                containerColor = StrataColors.HazardCrimson,
+                containerColor = StrataColors.SlateSurface,
                 contentColor = StrataColors.TextPrimary
             )
-            StrataSecondaryButton(text = "DISMISS", onClick = onDismiss)
+            StrataSecondaryButton(
+                text = "DISMISS",
+                onClick = onDismiss,
+                borderColor = StrataColors.SlateSurface,
+                contentColor = StrataColors.SlateSurface,
+                containerColor = StrataColors.TextPrimary
+            )
         }
     }
 }

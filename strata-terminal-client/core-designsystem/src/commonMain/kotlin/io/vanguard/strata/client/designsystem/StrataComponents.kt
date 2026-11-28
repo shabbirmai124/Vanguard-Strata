@@ -57,7 +57,7 @@ fun StrataPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color = StrataColors.SafetyAmber,
-    contentColor: Color = StrataColors.ObsidianBg
+    contentColor: Color = StrataColors.SlateSurface
 ) {
     Button(
         onClick = onClick,
@@ -66,7 +66,7 @@ fun StrataPrimaryButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = StrataColors.HairlineBorder,
+            disabledContainerColor = StrataColors.SlateElevated,
             disabledContentColor = StrataColors.TextMuted
         ),
         modifier = modifier.defaultMinSize(minWidth = StrataTokens.TouchTargetMin, minHeight = StrataTokens.PrimaryButtonHeight)
@@ -91,14 +91,18 @@ fun StrataSecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     borderColor: Color = StrataColors.HairlineBorder,
-    contentColor: Color = StrataColors.TextPrimary
+    contentColor: Color = StrataColors.TextPrimary,
+    containerColor: Color = StrataColors.SlateSurface
 ) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         shape = StrataTokens.ControlShape,
         border = BorderStroke(1.dp, borderColor),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor
+        ),
         modifier = modifier.defaultMinSize(minWidth = StrataTokens.TouchTargetMin, minHeight = StrataTokens.TouchTargetMin)
     ) {
         Text(
@@ -122,8 +126,8 @@ fun StrataStatusBadge(
     Box(
         modifier = modifier
             .clip(StrataTokens.ControlShape)
-            .background(accentColor.copy(alpha = 0.14f))
-            .border(1.dp, accentColor.copy(alpha = 0.65f), StrataTokens.ControlShape)
+            .background(StrataColors.SlateElevated)
+            .border(1.dp, accentColor.copy(alpha = 0.35f), StrataTokens.ControlShape)
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Text(
@@ -150,13 +154,13 @@ fun SyncTelemetryTopBar(
     }
     val (accent, label) = when (effectiveStatus) {
         is SyncBannerStatus.OnlineVerified ->
-            StrataColors.VerifiedEmerald to "ONLINE // VERIFIED ON SERVER"
+            StrataColors.TextPrimary to "Online · Verified on Server"
         is SyncBannerStatus.OfflineQueued ->
-            StrataColors.SafetyAmber to "OFFLINE // ${effectiveStatus.queuedBlocks} LEDGER BLOCKS QUEUED"
+            StrataColors.TextPrimary to "Offline · ${effectiveStatus.queuedBlocks} Blocks Queued"
         is SyncBannerStatus.SyncingDelta ->
-            StrataColors.SyncingCyan to "SYNCING DELTA // ${effectiveStatus.activeCount} ACTIVE"
+            StrataColors.TextSecondary to "Syncing · ${effectiveStatus.activeCount} Active"
         is SyncBannerStatus.ConflictRequired ->
-            StrataColors.ConflictOrange to "CONFLICT DETECTED // ${effectiveStatus.conflictCount} REQUIRES MERGE"
+            StrataColors.TextPrimary to "Conflict · ${effectiveStatus.conflictCount} Requires Merge"
     }
 
     Row(
@@ -178,7 +182,7 @@ fun SyncTelemetryTopBar(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             Box(
                 modifier = Modifier
-                    .size(8.dp)
+                    .size(7.dp)
                     .clip(CircleShape)
                     .background(accent)
             )
@@ -192,7 +196,10 @@ fun SyncTelemetryTopBar(
         }
         Text(
             text = if (effectiveStatus is SyncBannerStatus.ConflictRequired) "RESOLVE" else "SYNC NOW",
-            style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.TextPrimary)
+            style = StrataTypography.MonoLabelSmall.copy(
+                color = StrataColors.TextPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
         )
     }
 }

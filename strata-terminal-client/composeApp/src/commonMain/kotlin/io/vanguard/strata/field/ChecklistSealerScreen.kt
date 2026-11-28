@@ -381,7 +381,12 @@ private fun HazardToggleChecklistField(
         Switch(
             checked = flagged,
             onCheckedChange = { onAnswer(ChecklistAnswer.BooleanAnswer(field.fieldId, it, comment)) },
-            colors = SwitchDefaults.colors(checkedThumbColor = StrataColors.HazardCrimson)
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = StrataColors.SlateSurface,
+                checkedTrackColor = StrataColors.TextPrimary,
+                uncheckedThumbColor = StrataColors.TextSecondary,
+                uncheckedTrackColor = StrataColors.SlateElevated
+            )
         )
     }
     if (flagged) {

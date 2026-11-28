@@ -25,7 +25,10 @@ data class ServerConfig(
             "jdbc:h2:file:./strata-local-db;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH"
 
         fun fromEnvironment(env: Map<String, String> = System.getenv()): ServerConfig {
-            val port = env["PORT"]?.toIntOrNull() ?: DEFAULT_PORT
+            val port = env["STRATA_PORT"]?.toIntOrNull()
+                ?: env["DEFAULT_APP_PORT"]?.toIntOrNull()
+                ?: env["PORT"]?.toIntOrNull()
+                ?: DEFAULT_PORT
             val jdbcUrl = env["STRATA_DB_URL"]?.takeIf { it.isNotBlank() } ?: DEFAULT_H2_URL
             val isPostgres = jdbcUrl.startsWith("jdbc:postgresql:")
             val defaultUser = if (isPostgres) "strata" else "sa"

@@ -94,7 +94,7 @@ fun VibrationWaveformOscilloscope(
             .fillMaxWidth()
             .height(150.dp)
             .clip(StrataTokens.CardShape)
-            .background(StrataColors.ObsidianBg)
+            .background(StrataColors.SlateSurface)
             .border(1.dp, StrataColors.HairlineBorder, StrataTokens.CardShape)
             .drawWithCache {
                 val stepPx = CanvasTokens.GRID_STEP_DP.dp.toPx()
@@ -145,7 +145,7 @@ fun DigitalInclinometerDial(
         modifier = modifier
             .size(156.dp)
             .clip(StrataTokens.CardShape)
-            .background(StrataColors.ObsidianBg)
+            .background(StrataColors.SlateSurface)
             .border(1.dp, StrataColors.HairlineBorder, StrataTokens.CardShape)
             .drawWithCache {
                 val center = Offset(size.width / 2f, size.height / 2f)
@@ -212,7 +212,7 @@ fun BlueprintPinCanvas(
         modifier = modifier
             .fillMaxSize()
             .clip(StrataTokens.CardShape)
-            .background(StrataColors.ObsidianBg)
+            .background(StrataColors.SlateSurface)
             .border(1.dp, StrataColors.HairlineBorder, StrataTokens.CardShape)
             .pointerInput(Unit) {
                 detectTransformGestures { centroid, panChange, zoomChange, _ ->
@@ -254,7 +254,7 @@ fun BlueprintPinCanvas(
                         pin = pin,
                         zoom = zoom,
                         pan = pan,
-                        coreColor = StrataColors.VerifiedEmerald,
+                        coreColor = StrataColors.TextMuted,
                         isSelected = pin.pinId == selectedPinId
                     )
                 }
@@ -264,7 +264,7 @@ fun BlueprintPinCanvas(
                     pin = pin,
                     zoom = zoom,
                     pan = pan,
-                    coreColor = StrataColors.SafetyAmber,
+                    coreColor = StrataColors.TextPrimary,
                     isSelected = pin.pinId == selectedPinId
                 )
             }

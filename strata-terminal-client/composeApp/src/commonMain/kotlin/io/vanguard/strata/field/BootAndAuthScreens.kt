@@ -178,7 +178,7 @@ fun BootIntegrityScreen(
                     text = "Export Diagnostic Bundle",
                     onClick = { viewModel.dispatch(BootIntent.ExportRecoveryDiagnostics) },
                     containerColor = StrataColors.HazardCrimson,
-                    contentColor = StrataColors.TextPrimary,
+                    contentColor = StrataColors.SlateSurface,
                     modifier = Modifier.fillMaxWidth()
                 )
                 state.exportedRecoveryMessage?.let { msg ->

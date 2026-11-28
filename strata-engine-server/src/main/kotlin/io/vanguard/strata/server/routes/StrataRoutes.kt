@@ -58,6 +58,7 @@ fun Route.strataRoutes(
     clock: StrataClock,
     json: Json
 ) {
+    registerWebConsoleRoutes(databaseFactory, repositories)
     registerHealthRoutes(databaseFactory, clock)
     registerAuthRoutes(authService)
 

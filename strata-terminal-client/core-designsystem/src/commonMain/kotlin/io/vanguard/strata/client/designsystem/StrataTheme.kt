@@ -4,7 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -14,21 +14,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object StrataColors {
-    val ObsidianBg = Color(0xFF09090B)
-    val SlateSurface = Color(0xFF121215)
-    val SlateElevated = Color(0xFF1A1A1F)
-    val HairlineBorder = Color(0xFF27272A)
-    val BlueprintGridLine = Color(0xFF1F1F24)
+    val ObsidianBg = Color(0xFFF5F5F7)
+    val SlateSurface = Color(0xFFFFFFFF)
+    val SlateElevated = Color(0xFFECECEF)
+    val HairlineBorder = Color(0xFFD4D4D8)
+    val BlueprintGridLine = Color(0xFFE4E4E7)
 
-    val SafetyAmber = Color(0xFFFAFAFA)
-    val SafetyAmberDim = Color(0xFF3F3F46)
-    val VerifiedEmerald = Color(0xFF22C55E)
-    val SyncingCyan = Color(0xFFD4D4D8)
-    val ConflictOrange = Color(0xFFF59E0B)
-    val HazardCrimson = Color(0xFFEF4444)
+    val SafetyAmber = Color(0xFF0A0A0A)
+    val SafetyAmberDim = Color(0xFF52525B)
+    val VerifiedEmerald = Color(0xFF18181B)
+    val SyncingCyan = Color(0xFF3F3F46)
+    val ConflictOrange = Color(0xFF52525B)
+    val HazardCrimson = Color(0xFF111111)
 
-    val TextPrimary = Color(0xFFFAFAFA)
-    val TextSecondary = Color(0xFFA1A1AA)
+    val TextPrimary = Color(0xFF0A0A0A)
+    val TextSecondary = Color(0xFF52525B)
     val TextMuted = Color(0xFF71717A)
 }
 
@@ -98,11 +98,11 @@ object StrataTypography {
     )
 }
 
-private val StrataDarkColorScheme = darkColorScheme(
+private val StrataLightColorScheme = lightColorScheme(
     primary = StrataColors.SafetyAmber,
-    onPrimary = StrataColors.ObsidianBg,
+    onPrimary = StrataColors.SlateSurface,
     secondary = StrataColors.SyncingCyan,
-    onSecondary = StrataColors.ObsidianBg,
+    onSecondary = StrataColors.SlateSurface,
     background = StrataColors.ObsidianBg,
     onBackground = StrataColors.TextPrimary,
     surface = StrataColors.SlateSurface,
@@ -110,14 +110,14 @@ private val StrataDarkColorScheme = darkColorScheme(
     surfaceVariant = StrataColors.SlateElevated,
     onSurfaceVariant = StrataColors.TextSecondary,
     error = StrataColors.HazardCrimson,
-    onError = StrataColors.TextPrimary,
+    onError = StrataColors.SlateSurface,
     outline = StrataColors.HairlineBorder
 )
 
 @Composable
 fun VanguardStrataTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = StrataDarkColorScheme,
+        colorScheme = StrataLightColorScheme,
         typography = StrataTypography.AppTypography,
         content = content
     )
