@@ -33,7 +33,7 @@ jobs:
         run: ./gradlew check --no-daemon
 
       - name: Assemble Android APK, Desktop Distributable, and Server Dist
-        run: ./gradlew :strata-android-app:assembleDebug :strata-terminal-client:composeApp:createDistributable :strata-engine-server:installDist --no-daemon
+        run: ./gradlew :app:assembleDebug :strata-terminal-client:composeApp:createDistributable :strata-engine-server:installDist --no-daemon
 
       - name: Upload Test and Detekt Reports
         if: always()

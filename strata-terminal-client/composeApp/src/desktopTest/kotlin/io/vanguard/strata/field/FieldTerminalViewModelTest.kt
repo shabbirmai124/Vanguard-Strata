@@ -358,4 +358,64 @@ class FieldTerminalViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun `schema builder provisions new asset offline into sqldelight when server is unreachable`() = runTest {
+        val clock = StrataClock { 1_764_316_900_000L }
+        val driver = StrataDriverFactory().createDriver()
+        val repo = LocalLedgerRepository(driver, clock, json, ioDispatcher = testDispatcher)
+        repo.upsertStructures(OfflineDemoSeed.defaultStructures())
+        val store = InMemoryCredentialStore()
+        val api = createOfflineRemoteApi(store)
+        val syncEngine = SyncEngine(repo, api, clock)
+        val scope = CoroutineScope(SupervisorJob() + testDispatcher)
+        val vm = CommandCenterViewModel(
+            localRepository = repo,
+            remoteApi = api,
+            syncEngine = syncEngine,
+            clock = clock,
+            scope = scope,
+            defaultDispatcher = testDispatcher
+        )
+
+        vm.dispatch(CommandCenterIntent.SelectTab(CommandCenterTab.SCHEMA_BUILDER))
+        vm.dispatch(CommandCenterIntent.PublishNewStructure)
+
+        repo.observeStructures().test {
+            val structures = awaitItem()
+            assertEquals(4, structures.size)
+            assertTrue(structures.any { it.summary.structureCode == "DM-03" })
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(vm.state.value.statusBanner.orEmpty().contains("DM-03"))
+    }
+
+    @Test
+    fun `navigation back stack resolves expected parent routes across all screens`() {
+        assertEquals(
+            io.vanguard.strata.app.StrataRoute.StructureHub,
+            io.vanguard.strata.app.previousRouteFor(io.vanguard.strata.app.StrataRoute.BlueprintWorkspace("struct-br-204"))
+        )
+        assertEquals(
+            io.vanguard.strata.app.StrataRoute.BlueprintWorkspace("struct-br-204"),
+            io.vanguard.strata.app.previousRouteFor(io.vanguard.strata.app.StrataRoute.Diagnostics("struct-br-204"))
+        )
+        assertEquals(
+            io.vanguard.strata.app.StrataRoute.BlueprintWorkspace("struct-br-204"),
+            io.vanguard.strata.app.previousRouteFor(io.vanguard.strata.app.StrataRoute.CrackMarkup("struct-br-204"))
+        )
+        assertEquals(
+            io.vanguard.strata.app.StrataRoute.BlueprintWorkspace("struct-br-204"),
+            io.vanguard.strata.app.previousRouteFor(io.vanguard.strata.app.StrataRoute.ChecklistSealer("struct-br-204"))
+        )
+        assertEquals(
+            io.vanguard.strata.app.StrataRoute.StructureHub,
+            io.vanguard.strata.app.previousRouteFor(io.vanguard.strata.app.StrataRoute.OutboxConflict)
+        )
+        assertEquals(
+            io.vanguard.strata.app.StrataRoute.StructureHub,
+            io.vanguard.strata.app.previousRouteFor(io.vanguard.strata.app.StrataRoute.CommandCenter)
+        )
+        assertEquals(null, io.vanguard.strata.app.previousRouteFor(io.vanguard.strata.app.StrataRoute.StructureHub))
+    }
 }

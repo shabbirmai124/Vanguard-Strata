@@ -4,8 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,6 +61,9 @@ private const val COORD_DECIMALS = 6
 private const val SHORT_HASH_LEN = 16
 private const val SLIDER_MAX_DEFORMATION = 50f
 private const val SLIDER_STEP = 0.5f
+private const val COMPACT_BREAKPOINT_DP = 800
+private const val COMPACT_TICKER_HEIGHT_DP = 164
+private const val COMPACT_CERT_HEIGHT_DP = 210
 
 @Composable
 fun CommandCenterScreen(
@@ -144,46 +149,79 @@ private fun CommandCenterTopHeader(
     onSelectTab: (CommandCenterTab) -> Unit,
     onBack: () -> Unit
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .background(StrataColors.SlateSurface)
             .border(BorderStroke(1.dp, StrataColors.HairlineBorder))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StrataSecondaryButton(text = "FIELD MODE", onClick = onBack)
-            Column {
-                Text(
-                    text = "COMMAND CENTER",
-                    style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
+        val compact = maxWidth < COMPACT_BREAKPOINT_DP.dp
+        if (compact) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CommandCenterHeaderBrand(wsConnected = wsConnected, onBack = onBack)
+                CommandCenterTabsRow(
+                    activeTab = activeTab,
+                    onSelectTab = onSelectTab,
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                 )
-                Text(
-                    text = if (wsConnected) "LIVE STREAM" else "OFFLINE",
-                    style = StrataTypography.MonoData.copy(
-                        color = if (wsConnected) StrataColors.VerifiedEmerald else StrataColors.ConflictOrange
-                    )
-                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CommandCenterHeaderBrand(wsConnected = wsConnected, onBack = onBack)
+                CommandCenterTabsRow(activeTab = activeTab, onSelectTab = onSelectTab)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CommandCenterTab.entries.forEach { tab ->
-                val selected = tab == activeTab
-                val shortLabel = when (tab) {
-                    CommandCenterTab.LIVE_OPERATIONS -> "OPS"
-                    CommandCenterTab.BLUEPRINT_HEATMAP -> "HEATMAP"
-                    CommandCenterTab.AUDIT_CONSOLE -> "AUDIT"
-                    CommandCenterTab.SCHEMA_BUILDER -> "SCHEMA"
-                }
-                StrataSecondaryButton(
-                    text = shortLabel,
-                    onClick = { onSelectTab(tab) },
-                    borderColor = if (selected) StrataColors.SafetyAmber else StrataColors.HairlineBorder,
-                    contentColor = if (selected) StrataColors.SafetyAmber else StrataColors.TextSecondary
+    }
+}
+
+@Composable
+private fun CommandCenterHeaderBrand(
+    wsConnected: Boolean,
+    onBack: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StrataSecondaryButton(text = "FIELD MODE", onClick = onBack)
+        Column {
+            Text(
+                text = "COMMAND CENTER",
+                style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
+            )
+            Text(
+                text = if (wsConnected) "LIVE STREAM" else "OFFLINE",
+                style = StrataTypography.MonoData.copy(
+                    color = if (wsConnected) StrataColors.VerifiedEmerald else StrataColors.ConflictOrange
                 )
+            )
+        }
+    }
+}
+
+@Composable
+private fun CommandCenterTabsRow(
+    activeTab: CommandCenterTab,
+    onSelectTab: (CommandCenterTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CommandCenterTab.entries.forEach { tab ->
+            val selected = tab == activeTab
+            val shortLabel = when (tab) {
+                CommandCenterTab.LIVE_OPERATIONS -> "OPS"
+                CommandCenterTab.BLUEPRINT_HEATMAP -> "HEATMAP"
+                CommandCenterTab.AUDIT_CONSOLE -> "AUDIT"
+                CommandCenterTab.SCHEMA_BUILDER -> "SCHEMA"
             }
+            StrataSecondaryButton(
+                text = shortLabel,
+                onClick = { onSelectTab(tab) },
+                borderColor = if (selected) StrataColors.SafetyAmber else StrataColors.HairlineBorder,
+                contentColor = if (selected) StrataColors.SafetyAmber else StrataColors.TextSecondary
+            )
         }
     }
 }
@@ -236,20 +274,65 @@ private fun LiveOperationsBoard(
         state.selectedRegion == null || it.summary.region == state.selectedRegion
     }
 
-    Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        RegionFilterRail(
-            regions = regions,
-            totalCount = state.structures.size,
-            selectedRegion = state.selectedRegion,
-            onSelectRegion = { onDispatch(CommandCenterIntent.FilterRegion(it)) }
-        )
-        OperationsAssetColumn(
-            structures = filtered,
-            selectedStructureId = state.selectedStructureId,
-            onSelectStructure = { onDispatch(CommandCenterIntent.SelectStructure(it)) },
-            modifier = Modifier.weight(1f).fillMaxHeight()
-        )
-        TelemetryTickerPanel(liveFeed = state.liveFeed)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        if (maxWidth < COMPACT_BREAKPOINT_DP.dp) {
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StrataSecondaryButton(
+                        text = "ALL (${state.structures.size})",
+                        onClick = { onDispatch(CommandCenterIntent.FilterRegion(null)) },
+                        borderColor = if (state.selectedRegion == null) {
+                            StrataColors.SafetyAmber
+                        } else {
+                            StrataColors.HairlineBorder
+                        }
+                    )
+                    regions.forEach { region ->
+                        StrataSecondaryButton(
+                            text = region,
+                            onClick = { onDispatch(CommandCenterIntent.FilterRegion(region)) },
+                            borderColor = if (state.selectedRegion == region) {
+                                StrataColors.SafetyAmber
+                            } else {
+                                StrataColors.HairlineBorder
+                            }
+                        )
+                    }
+                }
+                OperationsAssetColumn(
+                    structures = filtered,
+                    selectedStructureId = state.selectedStructureId,
+                    onSelectStructure = { onDispatch(CommandCenterIntent.SelectStructure(it)) },
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                )
+                TelemetryTickerPanel(
+                    liveFeed = state.liveFeed,
+                    modifier = Modifier.fillMaxWidth().height(COMPACT_TICKER_HEIGHT_DP.dp)
+                )
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                RegionFilterRail(
+                    regions = regions,
+                    totalCount = state.structures.size,
+                    selectedRegion = state.selectedRegion,
+                    onSelectRegion = { onDispatch(CommandCenterIntent.FilterRegion(it)) }
+                )
+                OperationsAssetColumn(
+                    structures = filtered,
+                    selectedStructureId = state.selectedStructureId,
+                    onSelectStructure = { onDispatch(CommandCenterIntent.SelectStructure(it)) },
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+                TelemetryTickerPanel(
+                    liveFeed = state.liveFeed,
+                    modifier = Modifier.width(320.dp).fillMaxHeight()
+                )
+            }
+        }
     }
 }
 
@@ -325,8 +408,11 @@ private fun OperationsAssetColumn(
 }
 
 @Composable
-private fun TelemetryTickerPanel(liveFeed: List<TelemetryEnvelope>) {
-    StrataPanel(modifier = Modifier.width(320.dp).fillMaxHeight()) {
+private fun TelemetryTickerPanel(
+    liveFeed: List<TelemetryEnvelope>,
+    modifier: Modifier = Modifier
+) {
+    StrataPanel(modifier = modifier) {
         Text(
             text = "INCOMING TELEMETRY TICKER",
             style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SyncingCyan)
@@ -449,16 +535,32 @@ private fun LedgerAuditConsole(
 
         state.auditReport?.let { report -> AuditSummaryBanner(report) }
 
-        Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AuditBlocksColumn(
-                chainRecords = state.chainRecords,
-                auditReport = state.auditReport,
-                modifier = Modifier.weight(1f).fillMaxHeight()
-            )
-            AuditCertificatePanel(
-                certificate = state.exportedCertificate,
-                modifier = Modifier.weight(1f).fillMaxHeight()
-            )
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (maxWidth < COMPACT_BREAKPOINT_DP.dp) {
+                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AuditBlocksColumn(
+                        chainRecords = state.chainRecords,
+                        auditReport = state.auditReport,
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                    )
+                    AuditCertificatePanel(
+                        certificate = state.exportedCertificate,
+                        modifier = Modifier.fillMaxWidth().height(COMPACT_CERT_HEIGHT_DP.dp)
+                    )
+                }
+            } else {
+                Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AuditBlocksColumn(
+                        chainRecords = state.chainRecords,
+                        auditReport = state.auditReport,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                    AuditCertificatePanel(
+                        certificate = state.exportedCertificate,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
+            }
         }
     }
 }
@@ -532,17 +634,43 @@ private fun StructureSchemaBuilderView(
     state: CommandCenterUiState,
     onDispatch: (CommandCenterIntent) -> Unit
 ) {
-    Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        BuilderFormColumn(
-            draft = state.builderDraft,
-            statusBanner = state.statusBanner,
-            onDispatch = onDispatch,
-            modifier = Modifier.weight(1f)
-        )
-        MobileChecklistPreviewPane(
-            draft = state.builderDraft,
-            onRemoveField = { fieldId -> onDispatch(CommandCenterIntent.RemoveBuilderField(fieldId)) }
-        )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        if (maxWidth < COMPACT_BREAKPOINT_DP.dp) {
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                BuilderFormColumn(
+                    draft = state.builderDraft,
+                    statusBanner = state.statusBanner,
+                    onDispatch = onDispatch,
+                    scrollable = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                MobileChecklistPreviewPane(
+                    draft = state.builderDraft,
+                    onRemoveField = { fieldId -> onDispatch(CommandCenterIntent.RemoveBuilderField(fieldId)) },
+                    scrollable = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                BuilderFormColumn(
+                    draft = state.builderDraft,
+                    statusBanner = state.statusBanner,
+                    onDispatch = onDispatch,
+                    scrollable = true,
+                    modifier = Modifier.weight(1f)
+                )
+                MobileChecklistPreviewPane(
+                    draft = state.builderDraft,
+                    onRemoveField = { fieldId -> onDispatch(CommandCenterIntent.RemoveBuilderField(fieldId)) },
+                    scrollable = true,
+                    modifier = Modifier.width(360.dp).fillMaxHeight()
+                )
+            }
+        }
     }
 }
 
@@ -551,6 +679,7 @@ private fun BuilderFormColumn(
     draft: SchemaBuilderDraft,
     statusBanner: String?,
     onDispatch: (CommandCenterIntent) -> Unit,
+    scrollable: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -560,7 +689,7 @@ private fun BuilderFormColumn(
         unfocusedTextColor = StrataColors.TextPrimary
     )
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
+        modifier = if (scrollable) modifier.verticalScroll(rememberScrollState()) else modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         StrataPanel(modifier = Modifier.fillMaxWidth()) {
@@ -641,6 +770,38 @@ private fun BuilderActionButtons(
             modifier = Modifier.weight(1f)
         )
         StrataSecondaryButton(
+            text = "+ GRADE",
+            onClick = {
+                onDispatch(
+                    CommandCenterIntent.AddBuilderField(
+                        ChecklistFieldSchema.SegmentedGradeField(
+                            fieldId = "grade_${draftSize + 1}",
+                            label = "Condition Grade",
+                            options = listOf("CS1-Good", "CS2-Fair", "CS3-Poor", "CS4-Severe")
+                        )
+                    )
+                )
+            },
+            modifier = Modifier.weight(1f)
+        )
+    }
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StrataSecondaryButton(
+            text = "+ HAZARD",
+            onClick = {
+                onDispatch(
+                    CommandCenterIntent.AddBuilderField(
+                        ChecklistFieldSchema.HazardToggleField(
+                            fieldId = "hazard_${draftSize + 1}",
+                            label = "Immediate Safety Restriction",
+                            requireCommentWhenTrue = true
+                        )
+                    )
+                )
+            },
+            modifier = Modifier.weight(1f)
+        )
+        StrataSecondaryButton(
             text = "+ NOTE",
             onClick = {
                 onDispatch(
@@ -665,11 +826,13 @@ private fun BuilderActionButtons(
 @Composable
 private fun MobileChecklistPreviewPane(
     draft: SchemaBuilderDraft,
-    onRemoveField: (String) -> Unit
+    onRemoveField: (String) -> Unit,
+    scrollable: Boolean = true,
+    modifier: Modifier = Modifier
 ) {
     StrataPanel(
         borderColor = StrataColors.SyncingCyan,
-        modifier = Modifier.width(360.dp).fillMaxHeight()
+        modifier = modifier
     ) {
         Text(
             text = "ANDROID MOBILE FORM PREVIEW",
@@ -678,23 +841,39 @@ private fun MobileChecklistPreviewPane(
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = "${draft.structureCode} // ${draft.title}", style = StrataTypography.AppTypography.titleMedium)
         Spacer(modifier = Modifier.height(10.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(draft.fields, key = { it.fieldId }) { field ->
-                StrataPanel(modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(text = field.label, style = StrataTypography.AppTypography.bodyMedium)
-                        Text(
-                            text = "RM",
-                            style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.HazardCrimson),
-                            modifier = Modifier.clickable { onRemoveField(field.fieldId) }
-                        )
-                    }
-                    Text(
-                        text = field::class.simpleName ?: "Field",
-                        style = StrataTypography.MonoData.copy(color = StrataColors.TextMuted)
-                    )
+        if (scrollable) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(draft.fields, key = { it.fieldId }) { field ->
+                    PreviewFieldCard(field = field, onRemoveField = onRemoveField)
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                draft.fields.forEach { field ->
+                    PreviewFieldCard(field = field, onRemoveField = onRemoveField)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PreviewFieldCard(
+    field: ChecklistFieldSchema,
+    onRemoveField: (String) -> Unit
+) {
+    StrataPanel(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = field.label, style = StrataTypography.AppTypography.bodyMedium)
+            Text(
+                text = "RM",
+                style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.HazardCrimson),
+                modifier = Modifier.clickable { onRemoveField(field.fieldId) }
+            )
+        }
+        Text(
+            text = field::class.simpleName ?: "Field",
+            style = StrataTypography.MonoData.copy(color = StrataColors.TextMuted)
+        )
     }
 }

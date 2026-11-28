@@ -56,13 +56,29 @@ data class StrataAppDependencies(
     val commandCenterViewModel: CommandCenterViewModel
 )
 
+fun previousRouteFor(route: StrataRoute): StrataRoute? = when (route) {
+    is StrataRoute.BlueprintWorkspace -> StrataRoute.StructureHub
+    is StrataRoute.Diagnostics -> StrataRoute.BlueprintWorkspace(route.structureId)
+    is StrataRoute.CrackMarkup -> StrataRoute.BlueprintWorkspace(route.structureId)
+    is StrataRoute.ChecklistSealer -> StrataRoute.BlueprintWorkspace(route.structureId)
+    StrataRoute.OutboxConflict -> StrataRoute.StructureHub
+    StrataRoute.CommandCenter -> StrataRoute.StructureHub
+    StrataRoute.Boot, StrataRoute.Auth, StrataRoute.StructureHub -> null
+}
+
 @Composable
 fun VanguardStrataRoot(
     deps: StrataAppDependencies,
     isHostStarted: Boolean = true,
-    preferCommandCenterForSupervisor: Boolean = false
+    preferCommandCenterForSupervisor: Boolean = false,
+    onBackActionChanged: ((() -> Unit)?) -> Unit = {}
 ) {
     var route by remember { mutableStateOf<StrataRoute>(StrataRoute.Boot) }
+
+    androidx.compose.runtime.LaunchedEffect(route) {
+        val parent = previousRouteFor(route)
+        onBackActionChanged(parent?.let { target -> { route = target } })
+    }
 
     VanguardStrataTheme {
         Box(

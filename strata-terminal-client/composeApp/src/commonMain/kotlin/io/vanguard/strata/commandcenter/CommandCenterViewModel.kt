@@ -353,15 +353,22 @@ class CommandCenterViewModel(
         val draft = _state.value.builderDraft
         val lat = draft.centerLatitude.toDoubleOrNull() ?: DEFAULT_LAT
         val lon = draft.centerLongitude.toDoubleOrNull() ?: DEFAULT_LON
+        val trimmedCode = draft.structureCode.trim()
+        val trimmedTitle = draft.title.trim()
+        val trimmedRegion = draft.region.trim()
+        if (trimmedCode.isBlank() || trimmedTitle.isBlank()) {
+            _state.update { it.copy(statusBanner = "Asset code and title are required") }
+            return
+        }
         scope.launch {
             val req = CreateStructureRequest(
-                structureCode = draft.structureCode.trim(),
-                title = draft.title.trim(),
+                structureCode = trimmedCode,
+                title = trimmedTitle,
                 category = draft.category,
-                region = draft.region.trim(),
+                region = trimmedRegion.ifBlank { "FIELD-SECTOR" },
                 centerLatitude = lat,
                 centerLongitude = lon,
-                blueprintAssetUrl = "blueprint://${draft.structureCode.trim().lowercase()}",
+                blueprintAssetUrl = "blueprint://${trimmedCode.lowercase()}",
                 checklistSchema = draft.fields
             )
             when (val created = remoteApi.createStructure(req)) {
@@ -375,7 +382,35 @@ class CommandCenterViewModel(
                     }
                 }
                 is StrataResult.Failure -> {
-                    _state.update { it.copy(statusBanner = "Publish failed: ${created.error.message}") }
+                    val failureError = created.error
+                    val offlineFallback = failureError is io.vanguard.strata.contracts.StrataError.NetworkUnavailable ||
+                        (failureError is io.vanguard.strata.contracts.StrataError.ServerFailure &&
+                            failureError.statusCode >= HTTP_SERVER_ERROR_MIN)
+                    if (offlineFallback) {
+                        val offlineSummary = io.vanguard.strata.contracts.StructureSummary(
+                            structureId = "struct-${trimmedCode.lowercase()}-${clock.nowEpochMillis()}",
+                            structureCode = trimmedCode,
+                            title = trimmedTitle,
+                            category = draft.category,
+                            region = req.region,
+                            centerLatitude = lat,
+                            centerLongitude = lon,
+                            blueprintAssetUrl = req.blueprintAssetUrl,
+                            checklistSchema = draft.fields,
+                            authoritativeVersion = 0L,
+                            latestRecordHash = LedgerHasher.GENESIS_HASH,
+                            updatedAtEpochMillis = clock.nowEpochMillis()
+                        )
+                        localRepository.upsertStructures(listOf(offlineSummary))
+                        _state.update {
+                            it.copy(
+                                selectedStructureId = offlineSummary.structureId,
+                                statusBanner = "Provisioned ${offlineSummary.structureCode} offline to SQLDelight"
+                            )
+                        }
+                    } else {
+                        _state.update { it.copy(statusBanner = "Publish failed: ${created.error.message}") }
+                    }
                 }
             }
         }
@@ -403,5 +438,6 @@ class CommandCenterViewModel(
         private const val DEFAULT_LAT = 23.4675
         private const val DEFAULT_LON = 90.2618
         private const val SEED_TIMESTAMP_MS = 1_764_316_000_000L
+        private const val HTTP_SERVER_ERROR_MIN = 500
     }
 }

@@ -22,7 +22,7 @@ COPY config config
 COPY strata-contracts strata-contracts
 COPY strata-engine-server strata-engine-server
 COPY strata-terminal-client strata-terminal-client
-COPY strata-android-app strata-android-app
+COPY app app
 
 RUN chmod +x gradlew && ./gradlew :strata-engine-server:installDist --no-daemon
 

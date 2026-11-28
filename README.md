@@ -39,22 +39,22 @@ Server-enforced `(structure_id, version)` uniqueness under `RepeatableRead` isol
 High-density supervisor heatmap rendering multi-revision defect density across unscaled blueprint geometry with a chronological timeline scrubber. Allows chief engineers to trace structural crack progression and efflorescence evolution block-by-block across inspection versions.
 
 ### 7. System Boot Integrity Probe & Role-Based Authentication
-![Boot Integrity Probe and Role-Based Auth](docs/images/07_boot_integrity_and_auth.svg)
+![Boot Integrity Probe and Role-Based Auth](docs/images/07_boot_integrity_and_auth.jpg)
 
 Cold-start verification screen executing SQLite `PRAGMA quick_check`, `PRAGMA foreign_key_check`, and Android Keystore / Desktop AES-GCM credential vault probes before routing. Supports HS256 JWT authentication with token-family reuse detection as well as zero-setup offline sandbox sessions for Inspector and Supervisor roles.
 
 ### 8. Polymorphic Schema-Driven Checklist & Cryptographic Ledger Sealer
-![Polymorphic Checklist and SHA-256 Sealer](docs/images/08_polymorphic_checklist_sealer.svg)
+![Polymorphic Checklist and SHA-256 Sealer](docs/images/08_polymorphic_checklist_sealer.jpg)
 
 Dynamically renders structure-specific engineering checklists from `@Serializable` polymorphic schemas (`SliderField`, `SegmentedGradeField`, `HazardToggleField` with mandatory conditional justification, and `TextNoteField`). Validates all constraints via `InspectionValidator` and computes a canonical length-prefixed SHA-256 block hash linked to the structure's previous record tip.
 
 ### 9. Cryptographic Audit Chain Console & Compliance Certificate
-![Cryptographic Audit Chain Console](docs/images/09_cryptographic_audit_console.svg)
+![Cryptographic Audit Chain Console](docs/images/09_cryptographic_audit_console.jpg)
 
 Genesis-to-tip chain verifier running sequential `LedgerHasher.verifyChain()` audits across every committed block for a structure. Flags hash breaks or `previousRecordHash` tampering per block and generates a deterministic Markdown compliance audit certificate ready for regulatory archival.
 
 ### 10. Dynamic Schema Builder & Resumable Media-First Sync Pipeline
-![Dynamic Schema Builder and Media-First Sync Pipeline](docs/images/10_schema_builder_and_sync_pipeline.svg)
+![Dynamic Schema Builder and Media-First Sync Pipeline](docs/images/10_schema_builder_and_sync_pipeline.jpg)
 
 Supervisor asset provisioning workspace with live mobile checklist preview that publishes new infrastructure elements (such as `DM-03` Kaptai Spillway) and JSON checklist schemas directly to Ktor and SQLDelight. Paired with `SyncEngine`, a single-`Mutex` outbox processor enforcing media-first resumable photo verification (`X-Content-SHA256`) and capped exponential backoff (`2s..300s`, 50%-100% jitter).
 
@@ -64,7 +64,7 @@ Supervisor asset provisioning workspace with live mobile checklist preview that 
 
 ```mermaid
 flowchart LR
-    subgraph Android["Android Field Terminal (:strata-android-app)"]
+    subgraph Android["Android Field Terminal (:app)"]
         Sensor["AndroidStructuralSensorManager\n(TYPE_ACCELEROMETER + Emulator Fallback)"]
         Cam["AndroidCameraMediaBridge\n(CameraX + 2048px Downsample + Okio SHA-256)"]
         Worker["OutboxSyncWorker\n(WorkManager NetworkType.CONNECTED)"]
@@ -165,10 +165,10 @@ vanguard-strata/
 │       ├── 04_crack_markup_studio.jpg
 │       ├── 05_conflict_three_way_merge.jpg
 │       ├── 06_desktop_blueprint_heatmap.jpg
-│       ├── 07_boot_integrity_and_auth.svg
-│       ├── 08_polymorphic_checklist_sealer.svg
-│       ├── 09_cryptographic_audit_console.svg
-│       └── 10_schema_builder_and_sync_pipeline.svg
+│       ├── 07_boot_integrity_and_auth.jpg
+│       ├── 08_polymorphic_checklist_sealer.jpg
+│       ├── 09_cryptographic_audit_console.jpg
+│       └── 10_schema_builder_and_sync_pipeline.jpg
 ├── build-logic/                                        # Custom Kotlin DSL Gradle Convention Plugins
 │   ├── build.gradle.kts                                # Convention plugin classpath dependencies
 │   ├── settings.gradle.kts                             # Imports root version catalog into build-logic
@@ -292,7 +292,7 @@ vanguard-strata/
 │           │   └── Main.kt                             # Compose Desktop entry point (Koin + SQLite + Window)
 │           └── desktopTest/kotlin/io/vanguard/strata/field/
 │               └── FieldTerminalViewModelTest.kt       # End-to-end ViewModel tests (Boot, Auth, Draft, Seal, 409)
-└── strata-android-app/                                 # Layer 4: Thin Android Platform Host APK
+└── app/                                                # Layer 4: Thin Android Platform Host APK
     ├── build.gradle.kts                                # Android application config (compileSdk 36, Compose, Koin)
     └── src/main/
         ├── AndroidManifest.xml                         # Permissions, cleartext local dev, MainActivity launcher
@@ -328,7 +328,7 @@ vanguard-strata/
 | `:strata-terminal-client:core-telemetry` | Low-pass gravity filter (`alpha = 0.85`), Exynos `timestampNanos <= 0` wake-up guard, `120`-sample primitive circular ring buffer, tare calibration, JVM vector-flattened media bridge |
 | `:strata-terminal-client:core-designsystem` | Crisp white, black, and neutral grey architectural design system (`#F5F5F7` canvas, `#FFFFFF` panels, `#D4D4D8` hairline borders, `#0A0A0A` primary ink and actions), tabular monospace numerals, hoisted-`Path` oscilloscope, and `0.5x-8.0x` `BlueprintPinCanvas` |
 | `:strata-terminal-client:composeApp` | Shared 8-screen Android/Field UI + 4-view Desktop Command Center (`LiveOperationsBoard`, `BlueprintHeatmapView`, `LedgerAuditConsole`, `StructureSchemaBuilderView`) |
-| `:strata-android-app` | Thin Android application host binding `AndroidStructuralSensorManager`, CameraX `AndroidCameraMediaBridge`, WorkManager `OutboxSyncWorker`, and `Lifecycle.State.STARTED` sensor collection |
+| `:app` | Thin Android application host binding `AndroidStructuralSensorManager`, CameraX `AndroidCameraMediaBridge`, WorkManager `OutboxSyncWorker`, and `Lifecycle.State.STARTED` sensor collection |
 
 ---
 
@@ -370,7 +370,7 @@ docker compose up --build
 ### 3. Build the Android Field Terminal APK
 
 ```bash
-./gradlew :strata-android-app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 
 Android Emulator connects to `http://10.0.2.2:8080` by default (`android:usesCleartextTraffic="true"` enabled for local development) or runs completely offline in demo mode.
@@ -378,7 +378,7 @@ Android Emulator connects to `http://10.0.2.2:8080` by default (`android:usesCle
 ### 4. Run Tests & Static Analysis
 
 ```bash
-./gradlew check :strata-android-app:assembleDebug --no-daemon
+./gradlew check :app:assembleDebug --no-daemon
 ```
 
 ---

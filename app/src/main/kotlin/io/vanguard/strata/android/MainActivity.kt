@@ -6,8 +6,13 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.vanguard.strata.app.StrataAppDependencies
@@ -34,6 +39,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         if (mediaCaptureBridge.hasCameraPermission()) {
             (mediaCaptureBridge as? AndroidCameraMediaBridge)?.bindCameraUseCase(this)
         }
@@ -41,10 +47,15 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val started by isForegroundStarted.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.STARTED)
+            var backAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+            BackHandler(enabled = backAction != null) {
+                backAction?.invoke()
+            }
             VanguardStrataRoot(
                 deps = appDependencies,
                 isHostStarted = started,
-                preferCommandCenterForSupervisor = false
+                preferCommandCenterForSupervisor = false,
+                onBackActionChanged = { action -> backAction = action }
             )
         }
     }
