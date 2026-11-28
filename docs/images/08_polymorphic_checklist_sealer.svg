@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+  <defs>
+    <pattern id="grid2" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" opacity="0.5"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="#0B0F19"/>
+  <rect width="1280" height="720" fill="url(#grid2)"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1280" height="60" fill="#111827"/>
+  <line x1="0" y1="60" x2="1280" y2="60" stroke="#262C36" stroke-width="1"/>
+  <text x="32" y="26" fill="#F59E0B" font-size="11" font-weight="700" letter-spacing="1.2">VANGUARD STRATA // POLYMORPHIC CHECKLIST &amp; CRYPTOGRAPHIC LEDGER SEALER</text>
+  <text x="32" y="46" fill="#F8FAFC" font-size="16" font-weight="700" font-family="system-ui, -apple-system, sans-serif">BR-204 Padma Approach Viaduct — Pier Cap P14 :: Dynamic Schema &amp; Canonical SHA-256 Sealing</text>
+  <rect x="1038" y="16" width="210" height="28" rx="4" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-width="1"/>
+  <text x="1143" y="34" fill="#10B981" font-size="11" font-weight="700" text-anchor="middle">AUTOSAVE DEBOUNCE 300ms</text>
+
+  <!-- Left Column: Polymorphic Checklist Form -->
+  <rect x="40" y="88" width="620" height="596" rx="6" fill="#111827" stroke="#262C36" stroke-width="1.5"/>
+  <text x="66" y="120" fill="#F59E0B" font-size="11" font-weight="700">OVERALL STRUCTURAL SEVERITY</text>
+  <rect x="66" y="132" width="180" height="40" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="156" y="157" fill="#94A3B8" font-size="12" font-weight="700" text-anchor="middle">LOW</text>
+  <rect x="258" y="132" width="180" height="40" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="348" y="157" fill="#94A3B8" font-size="12" font-weight="700" text-anchor="middle">MODERATE</text>
+  <rect x="450" y="132" width="184" height="40" rx="4" fill="#EF4444" fill-opacity="0.16" stroke="#EF4444" stroke-width="1.5"/>
+  <text x="542" y="157" fill="#EF4444" font-size="12" font-weight="700" text-anchor="middle">CRITICAL HAZARD</text>
+
+  <!-- SliderField -->
+  <rect x="66" y="190" width="568" height="104" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="86" y="218" fill="#F8FAFC" font-size="14" font-weight="600" font-family="system-ui, -apple-system, sans-serif">Soffit Cover Spalling Depth *</text>
+  <text x="614" y="218" fill="#F59E0B" font-size="15" font-weight="700" text-anchor="end">24.5 mm</text>
+  <rect x="86" y="244" width="528" height="8" rx="4" fill="#1E293B"/>
+  <rect x="86" y="244" width="184" height="8" rx="4" fill="#F59E0B"/>
+  <circle cx="270" cy="248" r="11" fill="#F59E0B" stroke="#0B0F19" stroke-width="3"/>
+  <text x="86" y="278" fill="#94A3B8" font-size="11">SliderField // range 0.0..100.0 mm (step 0.5)</text>
+
+  <!-- SegmentedGradeField -->
+  <rect x="66" y="310" width="568" height="116" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="86" y="338" fill="#F8FAFC" font-size="14" font-weight="600" font-family="system-ui, -apple-system, sans-serif">AASHTO Reinforcement Corrosion Grade *</text>
+  <rect x="86" y="356" width="124" height="36" rx="4" fill="#111827" stroke="#262C36"/>
+  <text x="148" y="379" fill="#94A3B8" font-size="11" text-anchor="middle">CS1-Good</text>
+  <rect x="220" y="356" width="124" height="36" rx="4" fill="#111827" stroke="#262C36"/>
+  <text x="282" y="379" fill="#94A3B8" font-size="11" text-anchor="middle">CS2-Fair</text>
+  <rect x="354" y="356" width="124" height="36" rx="4" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="416" y="379" fill="#F59E0B" font-size="11" font-weight="700" text-anchor="middle">CS3-Poor</text>
+  <rect x="488" y="356" width="126" height="36" rx="4" fill="#111827" stroke="#262C36"/>
+  <text x="551" y="379" fill="#94A3B8" font-size="11" text-anchor="middle">CS4-Severe</text>
+  <text x="86" y="414" fill="#94A3B8" font-size="11">SegmentedGradeField // validated against schema option whitelist</text>
+
+  <!-- HazardToggleField -->
+  <rect x="66" y="442" width="568" height="142" rx="4" fill="#0B0F19" stroke="#EF4444" stroke-opacity="0.65"/>
+  <text x="86" y="470" fill="#F8FAFC" font-size="14" font-weight="600" font-family="system-ui, -apple-system, sans-serif">Immediate Live-Load Restriction *</text>
+  <rect x="524" y="452" width="90" height="24" rx="4" fill="#EF4444" fill-opacity="0.18" stroke="#EF4444"/>
+  <text x="569" y="468" fill="#EF4444" font-size="10" font-weight="700" text-anchor="middle">FLAGGED</text>
+  <rect x="86" y="492" width="528" height="52" rx="4" fill="#111827" stroke="#EF4444"/>
+  <text x="102" y="514" fill="#94A3B8" font-size="10">MANDATORY HAZARD JUSTIFICATION</text>
+  <text x="102" y="534" fill="#F8FAFC" font-size="12">Lane 2 shoulder shoring required prior to heavy freight transit</text>
+  <text x="86" y="568" fill="#94A3B8" font-size="11">HazardToggleField // requireCommentWhenTrue = true</text>
+
+  <!-- Seal Button -->
+  <rect x="66" y="604" width="568" height="54" rx="4" fill="#10B981"/>
+  <text x="350" y="636" fill="#0B0F19" font-size="14" font-weight="700" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif">SEAL &amp; COMMIT TO CRYPTOGRAPHIC LEDGER</text>
+
+  <!-- Right Column: Cryptographic Receipt & Canonical Hash Structure -->
+  <rect x="688" y="88" width="552" height="596" rx="6" fill="#111827" stroke="#10B981" stroke-width="1.5"/>
+  <text x="716" y="122" fill="#10B981" font-size="11" font-weight="700" letter-spacing="1">CRYPTOGRAPHIC LEDGER SEALED // RECEIPT</text>
+  <rect x="1084" y="104" width="130" height="26" rx="4" fill="#10B981" fill-opacity="0.16" stroke="#10B981"/>
+  <text x="1149" y="121" fill="#10B981" font-size="11" font-weight="700" text-anchor="middle">IMMUTABLE v2</text>
+
+  <text x="716" y="156" fill="#F8FAFC" font-size="19" font-weight="700" font-family="system-ui, -apple-system, sans-serif">Length-Prefixed SHA-256 Chain Block</text>
+
+  <rect x="716" y="178" width="496" height="148" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="734" y="204" fill="#94A3B8" font-size="11">PREVIOUS BLOCK HASH (CHAIN TIP)</text>
+  <text x="734" y="226" fill="#CBD5E1" font-size="12">7a91c4e802f1b6d34a19e82f90b41c7d</text>
+  <text x="734" y="244" fill="#CBD5E1" font-size="12">e028a74c19f5b3a6d820e14f7c9b63a1</text>
+  <line x1="734" y1="258" x2="1194" y2="258" stroke="#262C36"/>
+  <text x="734" y="280" fill="#F59E0B" font-size="11" font-weight="700">SEALED RECORD HASH (SHA-256)</text>
+  <text x="734" y="302" fill="#F59E0B" font-size="12" font-weight="700">3f8c2d9a61e4b70c5d82a91f4e63b0c8</text>
+  <text x="734" y="318" fill="#F59E0B" font-size="12" font-weight="700">91a4d7e25c8f30b6a17e94c2d5f8014b</text>
+
+  <!-- Canonical Payload Spec -->
+  <rect x="716" y="346" width="496" height="236" rx="4" fill="#161E2E" stroke="#06B6D4" stroke-opacity="0.5"/>
+  <text x="734" y="374" fill="#06B6D4" font-size="11" font-weight="700">CANONICAL DETERMINISTIC HASH INPUT (ADR-003)</text>
+  <text x="734" y="400" fill="#CBD5E1" font-size="11.5">01 | recordId       : len=22 "rec-br-204-1764316800"</text>
+  <text x="734" y="422" fill="#CBD5E1" font-size="11.5">02 | structureId    : len=13 "struct-br-204"</text>
+  <text x="734" y="444" fill="#CBD5E1" font-size="11.5">03 | version        : 2 (authoritative + 1)</text>
+  <text x="734" y="466" fill="#CBD5E1" font-size="11.5">04 | coordinates    : 23.467500, 90.261800 (6dp fixed)</text>
+  <text x="734" y="488" fill="#CBD5E1" font-size="11.5">05 | answers sorted : 3 entries by questionId ASC</text>
+  <text x="734" y="510" fill="#CBD5E1" font-size="11.5">06 | defect pins    : 2 pins + flattened JPEG SHA-256</text>
+  <text x="734" y="532" fill="#10B981" font-size="11.5">07 | outbox state   : UPLOADING_MEDIA -&gt; QUEUED_FOR_SYNC</text>
+  <text x="734" y="562" fill="#94A3B8" font-size="11">Length-prefixed encoding prevents delimiter collision attacks</text>
+
+  <rect x="716" y="604" width="496" height="54" rx="4" fill="#0B0F19" stroke="#06B6D4" stroke-width="1.5"/>
+  <text x="964" y="636" fill="#06B6D4" font-size="13" font-weight="700" text-anchor="middle">INSPECT TRANSACTIONAL OUTBOX QUEUE (2 MEDIA FILES)</text>
+</svg>

@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -22,8 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.vanguard.strata.client.database.LocalLedgerRepository
 import io.vanguard.strata.client.designsystem.BlueprintPinCanvas
@@ -40,25 +46,31 @@ import io.vanguard.strata.client.model.DraftInspectionPayload
 import io.vanguard.strata.client.model.DraftPinInput
 import io.vanguard.strata.client.model.TelemetryBurstSnapshot
 import io.vanguard.strata.contracts.ChecklistAnswer
+import io.vanguard.strata.contracts.ChecklistFieldSchema
 import io.vanguard.strata.contracts.DefectPin
 import io.vanguard.strata.contracts.LedgerHasher
 import io.vanguard.strata.contracts.SeverityLevel
 import io.vanguard.strata.contracts.StrataClock
 import io.vanguard.strata.contracts.StrataResult
+import io.vanguard.strata.contracts.SyncState
 import io.vanguard.strata.contracts.VectorMarkupAnnotation
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
@@ -133,6 +145,16 @@ class ActiveInspectionCoordinator(
 
         val tokens = (credentialStore.readTokens() as? StrataResult.Success)?.data
         val user = tokens?.user
+        val defaultAnswers = cached.summary.checklistSchema.mapNotNull { field ->
+            when (field) {
+                is ChecklistFieldSchema.SliderField ->
+                    ChecklistAnswer.NumericAnswer(field.fieldId, field.minValue.toDouble())
+                is ChecklistFieldSchema.HazardToggleField ->
+                    ChecklistAnswer.BooleanAnswer(field.fieldId, flagged = false, conditionalComment = "")
+                is ChecklistFieldSchema.SegmentedGradeField,
+                is ChecklistFieldSchema.TextNoteField -> null
+            }
+        }
         val freshDraft = DraftInspectionPayload(
             recordId = "rec-${cached.summary.structureCode.lowercase()}-${clock.nowEpochMillis()}",
             structureId = structureId,
@@ -143,7 +165,7 @@ class ActiveInspectionCoordinator(
             latitude = cached.summary.centerLatitude,
             longitude = cached.summary.centerLongitude,
             severity = SeverityLevel.MODERATE,
-            checklistAnswers = emptyList(),
+            checklistAnswers = defaultAnswers,
             pins = emptyList()
         )
         _draft.value = freshDraft
@@ -270,6 +292,7 @@ sealed interface BlueprintEffect {
     data object GoBack : BlueprintEffect
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BlueprintWorkspaceViewModel(
     private val coordinator: ActiveInspectionCoordinator,
     private val repository: LocalLedgerRepository,
@@ -283,22 +306,30 @@ class BlueprintWorkspaceViewModel(
     val state: StateFlow<BlueprintWorkspaceUiState> = _state.asStateFlow()
 
     init {
+        val persistedHistoricalPins = coordinator.activeStructure.flatMapLatest { structure ->
+            val structId = structure?.summary?.structureId
+            if (structId == null) {
+                flowOf(emptyList())
+            } else {
+                repository.observeInspectionsForStructure(structId).map { inspections ->
+                    val sealedPins = inspections
+                        .filter { it.syncState != SyncState.DRAFT }
+                        .flatMap { it.record.pins }
+                    sealedPins.ifEmpty { OfflineDemoSeed.sampleHistoricalPins(structId) }
+                }
+            }
+        }
         scope.launch {
-            kotlinx.coroutines.flow.combine(
+            combine(
                 coordinator.activeStructure,
                 coordinator.draft,
                 coordinator.selectedPinId,
-                showHistorical
-            ) { structure, draft, selectedId, showHist ->
-                val structId = structure?.summary?.structureId
-                val sealedPins = if (structId != null) {
-                    OfflineDemoSeed.sampleHistoricalPins(structId)
-                } else {
-                    emptyList()
-                }
+                showHistorical,
+                persistedHistoricalPins
+            ) { structure, draft, selectedId, showHist, historicalPins ->
                 BlueprintWorkspaceUiState(
                     structure = structure,
-                    historicalPins = sealedPins,
+                    historicalPins = historicalPins,
                     draftPins = draft?.pins.orEmpty(),
                     selectedPinId = selectedId,
                     showHistoricalLayer = showHist
@@ -313,7 +344,6 @@ class BlueprintWorkspaceViewModel(
         when (intent) {
             is BlueprintIntent.OpenStructure -> scope.launch {
                 coordinator.openStructureInspection(intent.structureId)
-                repository.observeInspectionsForStructure(intent.structureId)
             }
             is BlueprintIntent.DropPin -> coordinator.dropPin(intent.normX, intent.normY)
             is BlueprintIntent.SelectPin -> coordinator.selectPin(intent.pinId)
@@ -452,14 +482,14 @@ private fun BlueprintPinInspectorPanel(
     val selectedPin = draftPins.firstOrNull { it.pinId == selectedPinId }
     StrataPanel(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "TAP BLUEPRINT TO DROP PIN // ACTIVE DRAFT PINS (${draftPins.size})",
+            text = "DRAFT PINS (${draftPins.size})",
             style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
         )
         Spacer(modifier = Modifier.height(8.dp))
 
         if (draftPins.isEmpty()) {
             Text(
-                text = "Pinch to zoom (0.5x - 8.0x). Tap any girder, ring, or pier coordinate to drop pin #01.",
+                text = "Tap blueprint to drop pin #01. Pinch to zoom.",
                 style = StrataTypography.AppTypography.bodyMedium
             )
         } else {
@@ -472,19 +502,7 @@ private fun BlueprintPinInspectorPanel(
 
         if (selectedPin != null) {
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = selectedPin.notes,
-                onValueChange = { onUpdatePin(selectedPin.crackWidthMm, it) },
-                label = { Text("Pin #${selectedPin.pinNumber} Defect Description") },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = StrataColors.SafetyAmber,
-                    unfocusedBorderColor = StrataColors.HairlineBorder,
-                    focusedTextColor = StrataColors.TextPrimary,
-                    unfocusedTextColor = StrataColors.TextPrimary
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
+            SelectedPinEditorRow(pin = selectedPin, onUpdatePin = onUpdatePin)
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -496,7 +514,7 @@ private fun BlueprintPinInspectorPanel(
                 modifier = Modifier.weight(1f)
             )
             StrataSecondaryButton(
-                text = "CRACK CAM",
+                text = "MARKUP",
                 onClick = onOpenCameraMarkup,
                 enabled = selectedPin != null,
                 modifier = Modifier.weight(1f)
@@ -507,6 +525,42 @@ private fun BlueprintPinInspectorPanel(
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+}
+
+@Composable
+private fun SelectedPinEditorRow(
+    pin: DraftPinInput,
+    onUpdatePin: (Double, String) -> Unit
+) {
+    var widthText by remember(pin.pinId) { mutableStateOf(pin.crackWidthMm.toString()) }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = StrataColors.SafetyAmber,
+        unfocusedBorderColor = StrataColors.HairlineBorder,
+        focusedTextColor = StrataColors.TextPrimary,
+        unfocusedTextColor = StrataColors.TextPrimary
+    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = widthText,
+            onValueChange = { raw ->
+                widthText = raw
+                raw.toDoubleOrNull()?.let { parsed -> onUpdatePin(parsed, pin.notes) }
+            },
+            label = { Text("Width (mm)") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            colors = fieldColors,
+            modifier = Modifier.width(116.dp)
+        )
+        OutlinedTextField(
+            value = pin.notes,
+            onValueChange = { onUpdatePin(pin.crackWidthMm, it) },
+            label = { Text("Pin #${pin.pinNumber} Note") },
+            singleLine = true,
+            colors = fieldColors,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 

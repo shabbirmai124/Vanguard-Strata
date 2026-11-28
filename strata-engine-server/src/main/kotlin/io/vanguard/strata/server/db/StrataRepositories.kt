@@ -22,7 +22,8 @@ import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
-import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
@@ -225,20 +226,31 @@ class StrataRepositories(
                     )
 
                 val currentAuthVersion = structureRow[StructuresTable.authoritativeVersion]
+                val currentLatestHash = structureRow[StructuresTable.latestRecordHash]
                 val existingById = findRecordInternal(incoming.recordId)
                 if (existingById != null && incoming.version <= existingById.version) {
                     return@dbQuery StrataResult.Failure(
                         StrataError.Conflict("Record version conflict detected.", existingById)
                     )
                 }
-                if (incoming.version <= currentAuthVersion) {
+                val hashMismatch = incoming.previousRecordHash != currentLatestHash
+                if (incoming.version <= currentAuthVersion || hashMismatch) {
                     val latestServerRecord = findLatestRecordForStructureInternal(incoming.structureId)
                         ?: existingById
                     if (latestServerRecord != null) {
                         return@dbQuery StrataResult.Failure(
                             StrataError.Conflict(
-                                "Structure version $currentAuthVersion is ahead of incoming ${incoming.version}.",
+                                "ledger sync rejected: version/hash mismatch local=${incoming.version} " +
+                                    "server=$currentAuthVersion structureId=${incoming.structureId}",
                                 latestServerRecord
+                            )
+                        )
+                    }
+                    if (hashMismatch) {
+                        return@dbQuery StrataResult.Failure(
+                            StrataError.Validation(
+                                field = "previousRecordHash",
+                                message = "previousRecordHash does not match structure genesis tip"
                             )
                         )
                     }
@@ -322,26 +334,21 @@ class StrataRepositories(
             }
         }
 
+        DefectPinsTable.deleteWhere { DefectPinsTable.recordId eq incoming.recordId }
         for (pin in incoming.pins) {
-            val pinExists = DefectPinsTable
-                .selectAll()
-                .where { (DefectPinsTable.pinId eq pin.pinId) and (DefectPinsTable.recordId eq incoming.recordId) }
-                .any()
-            if (!pinExists) {
-                DefectPinsTable.insert { row ->
-                    row[pinId] = pin.pinId
-                    row[recordId] = incoming.recordId
-                    row[pinNumber] = pin.pinNumber
-                    row[normalizedX] = pin.normalizedX
-                    row[normalizedY] = pin.normalizedY
-                    row[crackWidthMm] = pin.crackWidthMm
-                    row[tiltAngleDegrees] = pin.tiltAngleDegrees
-                    row[peakVibrationHz] = pin.peakVibrationHz
-                    row[photoAssetPath] = if (pin.photoSha256.isNotEmpty()) mediaPathResolver(pin.photoSha256) else ""
-                    row[photoSha256] = pin.photoSha256
-                    row[markupAnnotationsJson] = json.encodeToString(pin.markupAnnotations)
-                    row[notes] = pin.notes
-                }
+            DefectPinsTable.insert { row ->
+                row[pinId] = pin.pinId
+                row[recordId] = incoming.recordId
+                row[pinNumber] = pin.pinNumber
+                row[normalizedX] = pin.normalizedX
+                row[normalizedY] = pin.normalizedY
+                row[crackWidthMm] = pin.crackWidthMm
+                row[tiltAngleDegrees] = pin.tiltAngleDegrees
+                row[peakVibrationHz] = pin.peakVibrationHz
+                row[photoAssetPath] = if (pin.photoSha256.isNotEmpty()) mediaPathResolver(pin.photoSha256) else ""
+                row[photoSha256] = pin.photoSha256
+                row[markupAnnotationsJson] = json.encodeToString(pin.markupAnnotations)
+                row[notes] = pin.notes
             }
         }
     }

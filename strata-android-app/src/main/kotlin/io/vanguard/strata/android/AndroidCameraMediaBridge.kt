@@ -172,14 +172,26 @@ class AndroidCameraMediaBridge(
     private fun scaleDownIfOverMaxEdge(bitmap: Bitmap): Bitmap {
         val longest = max(bitmap.width, bitmap.height)
         if (longest <= MAX_EDGE_PX) {
-            return if (bitmap.isMutable) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, true)
+            if (bitmap.isMutable) {
+                return bitmap
+            }
+            val mutableCopy = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+            bitmap.recycle()
+            return mutableCopy
         }
         val scale = MAX_EDGE_PX.toFloat() / longest.toFloat()
         val targetW = max(1, (bitmap.width * scale).toInt())
         val targetH = max(1, (bitmap.height * scale).toInt())
         val scaled = Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
-        bitmap.recycle()
-        return scaled
+        if (scaled !== bitmap) {
+            bitmap.recycle()
+        }
+        if (scaled.isMutable) {
+            return scaled
+        }
+        val mutableScaled = scaled.copy(Bitmap.Config.ARGB_8888, true)
+        scaled.recycle()
+        return mutableScaled
     }
 
     private fun createSyntheticFieldBitmap(): Bitmap {

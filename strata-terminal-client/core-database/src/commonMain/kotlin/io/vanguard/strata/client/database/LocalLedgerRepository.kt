@@ -166,17 +166,24 @@ class LocalLedgerRepository(
         database.transactionWithResult {
             val structure = queries.selectStructureById(payload.structureId).executeAsOneOrNull()
                 ?: error("Structure '${payload.structureId}' missing in local cache.")
-            val latestSealedHash = queries
-                .selectLatestSealedHashForStructure(payload.structureId)
-                .executeAsOneOrNull()
+            val latestSealed = queries
+                .selectInspectionsByStructure(payload.structureId)
+                .executeAsList()
+                .filter { it.syncState != SyncState.DRAFT.name }
+                .maxWithOrNull(compareBy<io.vanguard.strata.db.LocalInspectionEntity> { it.version }.thenBy { it.clientCapturedAtEpochMillis })
+            val latestSealedHash = latestSealed?.recordHash
                 ?: structure.latestRecordHash.ifBlank { LedgerHasher.GENESIS_HASH }
+            val effectiveVersion = maxOf(
+                payload.version,
+                maxOf(structure.authoritativeVersion, latestSealed?.version ?: 0L) + 1L
+            )
 
             val domainPins = payload.pins.map { it.toDomainPin() }
             val sealedHash = LedgerHasher.computeHash(
                 recordId = payload.recordId,
                 structureId = payload.structureId,
                 inspectorId = payload.inspectorId,
-                version = payload.version,
+                version = effectiveVersion,
                 clientCapturedAtEpochMillis = payload.clientCapturedAtEpochMillis,
                 latitude = payload.latitude,
                 longitude = payload.longitude,
@@ -193,7 +200,7 @@ class LocalLedgerRepository(
                 structureId = payload.structureId,
                 inspectorId = payload.inspectorId,
                 inspectorName = payload.inspectorName,
-                version = payload.version,
+                version = effectiveVersion,
                 clientCapturedAtEpochMillis = payload.clientCapturedAtEpochMillis,
                 latitude = payload.latitude,
                 longitude = payload.longitude,
@@ -218,7 +225,7 @@ class LocalLedgerRepository(
                 structureId = payload.structureId,
                 inspectorId = payload.inspectorId,
                 inspectorName = payload.inspectorName,
-                version = payload.version,
+                version = effectiveVersion,
                 clientCapturedAtEpochMillis = payload.clientCapturedAtEpochMillis,
                 latitude = payload.latitude,
                 longitude = payload.longitude,
@@ -407,6 +414,10 @@ class LocalLedgerRepository(
                 nextAttemptEpochMillis = 0L,
                 updatedAtEpochMillis = nowMs
             )
+            val existingLocalUriByPinId = queries
+                .selectPinsByRecordId(resolved.recordId)
+                .executeAsList()
+                .associate { it.pinId to it.localPhotoUri }
             queries.deletePinsForRecord(resolved.recordId)
             for (pin in resolved.pins) {
                 queries.insertPin(
@@ -418,7 +429,7 @@ class LocalLedgerRepository(
                     crackWidthMm = pin.crackWidthMm,
                     tiltAngleDegrees = pin.tiltAngleDegrees,
                     peakVibrationHz = pin.peakVibrationHz,
-                    localPhotoUri = null,
+                    localPhotoUri = existingLocalUriByPinId[pin.pinId],
                     photoSha256 = pin.photoSha256,
                     markupAnnotationsJson = json.encodeToString(pin.markupAnnotations),
                     notes = pin.notes

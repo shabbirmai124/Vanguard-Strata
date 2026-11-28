@@ -90,10 +90,13 @@ class ChecklistSealerViewModel(
                 structure to draft
             }.collect { (structure, draft) ->
                 _state.update { current ->
+                    val switchedDraft = draft != null && draft.recordId != current.draft?.recordId
                     current.copy(
                         structureTitle = structure?.summary?.title.orEmpty(),
                         schema = structure?.summary?.checklistSchema.orEmpty(),
-                        draft = draft
+                        draft = draft,
+                        sealedRecord = if (switchedDraft) null else current.sealedRecord,
+                        validationError = if (switchedDraft) null else current.validationError
                     )
                 }
             }
@@ -118,7 +121,9 @@ class ChecklistSealerViewModel(
 
     private fun sealAndDispatchSync() {
         val currentDraft = coordinator.draft.value ?: return
-        val schema = coordinator.activeStructure.value?.summary?.checklistSchema.orEmpty()
+        val summary = coordinator.activeStructure.value?.summary
+        val schema = summary?.checklistSchema.orEmpty()
+        val prevHash = summary?.latestRecordHash ?: LedgerHasher.GENESIS_HASH
         val domainPins = currentDraft.pins.map { pin ->
             DefectPin(
                 pinId = pin.pinId,
@@ -144,7 +149,7 @@ class ChecklistSealerViewModel(
             severity = currentDraft.severity,
             checklistAnswers = currentDraft.checklistAnswers,
             pins = domainPins,
-            previousRecordHash = LedgerHasher.GENESIS_HASH
+            previousRecordHash = prevHash
         )
         val candidate = InspectionLedgerRecord(
             recordId = currentDraft.recordId,
@@ -158,7 +163,7 @@ class ChecklistSealerViewModel(
             severity = currentDraft.severity,
             checklistAnswers = currentDraft.checklistAnswers,
             pins = domainPins,
-            previousRecordHash = LedgerHasher.GENESIS_HASH,
+            previousRecordHash = prevHash,
             recordHash = previewHash
         )
         val validation = InspectionValidator.validateRecord(candidate, schema)
@@ -215,7 +220,7 @@ fun ChecklistSealerScreen(
             StrataSecondaryButton(text = "BACK", onClick = { viewModel.dispatch(ChecklistIntent.NavigateBack) })
             Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
-                    text = "POLYMORPHIC CHECKLIST & CRYPTO SEALER",
+                    text = "CHECKLIST & SEALER",
                     style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
                 )
                 Text(text = state.structureTitle, style = StrataTypography.AppTypography.titleMedium)
@@ -242,7 +247,7 @@ fun ChecklistSealerScreen(
 
         if (state.sealedRecord == null) {
             StrataPrimaryButton(
-                text = if (state.isSealing) "Computing SHA-256 Seal..." else "Seal & Commit to Ledger",
+                text = if (state.isSealing) "Sealing..." else "Seal & Commit",
                 onClick = { viewModel.dispatch(ChecklistIntent.SealAndCommit) },
                 enabled = !state.isSealing && state.draft != null,
                 modifier = Modifier.fillMaxWidth()
@@ -261,7 +266,7 @@ private fun SeveritySelectorRow(
 ) {
     StrataPanel(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "OVERALL STRUCTURAL SEVERITY",
+            text = "SEVERITY",
             style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
         )
         Spacer(modifier = Modifier.height(8.dp))

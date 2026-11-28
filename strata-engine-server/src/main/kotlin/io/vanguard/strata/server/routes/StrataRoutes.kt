@@ -1,5 +1,6 @@
 package io.vanguard.strata.server.routes
 
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
@@ -10,6 +11,7 @@ import io.ktor.server.plugins.callid.callId
 import io.ktor.server.request.receive
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -227,6 +229,16 @@ private fun Route.registerMediaRoutes(
                 }
                 call.respondError(finalResult.error)
             }
+        }
+    }
+
+    get("/api/v1/media/{filename}") {
+        val filename = call.parameters["filename"].orEmpty()
+        val bytes = mediaStorageService.readVerifiedMediaBytes(filename)
+        if (bytes == null) {
+            call.respondError(StrataError.NotFound("Media", filename))
+        } else {
+            call.respondBytes(bytes, ContentType.Image.JPEG)
         }
     }
 }

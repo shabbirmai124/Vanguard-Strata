@@ -14,22 +14,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object StrataColors {
-    val ObsidianBg = Color(0xFF0B0F19)
-    val SlateSurface = Color(0xFF111827)
-    val SlateElevated = Color(0xFF161E2E)
-    val HairlineBorder = Color(0xFF262C36)
-    val BlueprintGridLine = Color(0xFF1E293B)
+    val ObsidianBg = Color(0xFF09090B)
+    val SlateSurface = Color(0xFF121215)
+    val SlateElevated = Color(0xFF1A1A1F)
+    val HairlineBorder = Color(0xFF27272A)
+    val BlueprintGridLine = Color(0xFF1F1F24)
 
-    val SafetyAmber = Color(0xFFF59E0B)
-    val SafetyAmberDim = Color(0xFF78350F)
-    val VerifiedEmerald = Color(0xFF10B981)
-    val SyncingCyan = Color(0xFF06B6D4)
-    val ConflictOrange = Color(0xFFF97316)
+    val SafetyAmber = Color(0xFFFAFAFA)
+    val SafetyAmberDim = Color(0xFF3F3F46)
+    val VerifiedEmerald = Color(0xFF22C55E)
+    val SyncingCyan = Color(0xFFD4D4D8)
+    val ConflictOrange = Color(0xFFF59E0B)
     val HazardCrimson = Color(0xFFEF4444)
 
-    val TextPrimary = Color(0xFFF8FAFC)
-    val TextSecondary = Color(0xFFCBD5E1)
-    val TextMuted = Color(0xFF94A3B8)
+    val TextPrimary = Color(0xFFFAFAFA)
+    val TextSecondary = Color(0xFFA1A1AA)
+    val TextMuted = Color(0xFF71717A)
 }
 
 object StrataTokens {
@@ -40,7 +40,7 @@ object StrataTokens {
     val HairlineStroke = BorderStroke(1.dp, StrataColors.HairlineBorder)
 
     val TouchTargetMin = 48.dp
-    val PrimaryButtonHeight = 56.dp
+    val PrimaryButtonHeight = 52.dp
     val ControlSpacing = 12.dp
     val SectionSpacing = 16.dp
 }
@@ -50,44 +50,48 @@ object StrataTypography {
         fontFamily = FontFamily.Monospace,
         fontFeatureSettings = "tnum",
         color = StrataColors.TextPrimary,
-        fontSize = 13.sp,
+        fontSize = 12.5.sp,
         lineHeight = 18.sp
     )
 
     val MonoReadoutLarge = TextStyle(
         fontFamily = FontFamily.Monospace,
         fontFeatureSettings = "tnum",
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = StrataColors.TextPrimary,
-        fontSize = 26.sp,
-        lineHeight = 30.sp
+        fontSize = 24.sp,
+        lineHeight = 28.sp
     )
 
     val MonoLabelSmall = TextStyle(
         fontFamily = FontFamily.Monospace,
         fontFeatureSettings = "tnum",
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         color = StrataColors.TextSecondary,
         fontSize = 11.sp,
-        letterSpacing = 0.6.sp
+        letterSpacing = 0.5.sp
     )
 
     val AppTypography = Typography(
         headlineMedium = TextStyle(
             fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            letterSpacing = (-0.3).sp,
             color = StrataColors.TextPrimary
         ),
         titleMedium = TextStyle(
             fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
             color = StrataColors.TextPrimary
         ),
         bodyMedium = TextStyle(
             fontFamily = FontFamily.SansSerif,
-            fontSize = 14.sp,
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
             color = StrataColors.TextSecondary
         ),
         labelMedium = MonoLabelSmall

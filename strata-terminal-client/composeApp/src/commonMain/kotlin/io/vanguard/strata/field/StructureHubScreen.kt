@@ -48,7 +48,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val SHORT_HASH_PREFIX_LENGTH = 10
@@ -88,7 +87,6 @@ class StructureHubViewModel(
 ) {
     private val searchQuery = MutableStateFlow("")
     private val selectedCategory = MutableStateFlow<StructureCategory?>(null)
-    private val statusNotice = MutableStateFlow<String?>(null)
 
     private val _effects = Channel<StructureHubEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
@@ -118,8 +116,7 @@ class StructureHubViewModel(
             structures = filtered,
             bannerStatus = banner,
             conflictCount = conflicts,
-            queuedCount = queued,
-            statusNotice = statusNotice.value
+            queuedCount = queued
         )
     }.stateIn(
         scope = scope,
@@ -206,7 +203,7 @@ fun StructureHubScreen(
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = { viewModel.dispatch(StructureHubIntent.SearchChanged(it)) },
-                label = { Text("Filter by asset code, title, or corridor") },
+                label = { Text("Search assets") },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = StrataColors.SafetyAmber,
@@ -252,11 +249,11 @@ private fun HubHeaderActions(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "ASSIGNED INFRASTRUCTURE HUB",
+                text = "STRUCTURE HUB",
                 style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
             )
             Text(
-                text = "Civil Assets & Offline Blueprints",
+                text = "Assigned Assets",
                 style = StrataTypography.AppTypography.titleMedium
             )
         }

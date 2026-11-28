@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+  <defs>
+    <pattern id="grid4" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" opacity="0.5"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="#0B0F19"/>
+  <rect width="1280" height="720" fill="url(#grid4)"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1280" height="62" fill="#111827"/>
+  <line x1="0" y1="62" x2="1280" y2="62" stroke="#262C36"/>
+  <text x="28" y="27" fill="#F59E0B" font-size="11" font-weight="700" letter-spacing="1">VANGUARD STRATA // SCHEMA BUILDER &amp; OFFLINE-FIRST OUTBOX ENGINE</text>
+  <text x="28" y="47" fill="#F8FAFC" font-size="16" font-weight="700" font-family="system-ui, -apple-system, sans-serif">Dynamic Civil Asset Provisioning, Live Android Form Preview &amp; Mutex Sync Pipeline</text>
+  <rect x="1084" y="15" width="168" height="32" rx="4" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="1168" y="35" fill="#F59E0B" font-size="11" font-weight="700" text-anchor="middle">[4] SCHEMA BUILDER</text>
+
+  <!-- Top Left: Asset Provisioning Form -->
+  <rect x="36" y="88" width="760" height="384" rx="6" fill="#111827" stroke="#262C36" stroke-width="1.5"/>
+  <text x="60" y="118" fill="#F59E0B" font-size="11" font-weight="700">ASSET PROVISIONING &amp; CHECKLIST DESIGNER (SUPERVISOR RBAC)</text>
+
+  <rect x="60" y="136" width="220" height="46" rx="4" fill="#0B0F19" stroke="#F59E0B"/>
+  <text x="74" y="152" fill="#94A3B8" font-size="9.5">ASSET CODE</text>
+  <text x="74" y="172" fill="#F8FAFC" font-size="13" font-weight="700">DM-03</text>
+
+  <rect x="294" y="136" width="478" height="46" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="308" y="152" fill="#94A3B8" font-size="9.5">INFRASTRUCTURE ELEMENT TITLE</text>
+  <text x="308" y="172" fill="#F8FAFC" font-size="13">Kaptai Spillway Gate Bay #04</text>
+
+  <rect x="60" y="196" width="350" height="46" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="74" y="212" fill="#94A3B8" font-size="9.5">REGIONAL CORRIDOR</text>
+  <text x="74" y="232" fill="#F8FAFC" font-size="13">CHITTAGONG-HILL</text>
+
+  <!-- Category Selector -->
+  <rect x="424" y="196" width="80" height="46" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="464" y="224" fill="#94A3B8" font-size="11" text-anchor="middle">BRIDGE</text>
+  <rect x="512" y="196" width="82" height="46" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="553" y="224" fill="#94A3B8" font-size="11" text-anchor="middle">TUNNEL</text>
+  <rect x="602" y="196" width="76" height="46" rx="4" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="640" y="224" fill="#F59E0B" font-size="11" font-weight="700" text-anchor="middle">DAM</text>
+  <rect x="686" y="196" width="86" height="46" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="729" y="224" fill="#94A3B8" font-size="11" text-anchor="middle">VIADUCT</text>
+
+  <!-- Builder Buttons -->
+  <rect x="60" y="262" width="170" height="40" rx="4" fill="#161E2E" stroke="#262C36"/>
+  <text x="145" y="286" fill="#CBD5E1" font-size="11" font-weight="700" text-anchor="middle">+ SLIDER FIELD</text>
+  <rect x="242" y="262" width="170" height="40" rx="4" fill="#161E2E" stroke="#262C36"/>
+  <text x="327" y="286" fill="#CBD5E1" font-size="11" font-weight="700" text-anchor="middle">+ GRADE FIELD</text>
+  <rect x="424" y="262" width="170" height="40" rx="4" fill="#161E2E" stroke="#262C36"/>
+  <text x="509" y="286" fill="#CBD5E1" font-size="11" font-weight="700" text-anchor="middle">+ HAZARD TOGGLE</text>
+  <rect x="606" y="262" width="166" height="40" rx="4" fill="#161E2E" stroke="#262C36"/>
+  <text x="689" y="286" fill="#CBD5E1" font-size="11" font-weight="700" text-anchor="middle">+ TEXT NOTE</text>
+
+  <!-- Publish CTA -->
+  <rect x="60" y="324" width="712" height="50" rx="4" fill="#F59E0B"/>
+  <text x="416" y="354" fill="#0B0F19" font-size="14" font-weight="700" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif">PUBLISH ASSET &amp; POLYMORPHIC SCHEMA TO KTOR SERVER</text>
+
+  <rect x="60" y="392" width="712" height="56" rx="4" fill="#10B981" fill-opacity="0.1" stroke="#10B981" stroke-opacity="0.5"/>
+  <text x="80" y="416" fill="#10B981" font-size="12" font-weight="700">STATUS: Provisioned DM-03 to PostgreSQL/H2 &amp; broadcast via /ws/v1/command-stream</text>
+  <text x="80" y="436" fill="#94A3B8" font-size="11">All connected Android terminals receive delta sync on next connectivity restoration</text>
+
+  <!-- Top Right: Android Mobile Form Preview -->
+  <rect x="820" y="88" width="424" height="384" rx="6" fill="#111827" stroke="#06B6D4" stroke-width="1.5"/>
+  <text x="844" y="118" fill="#06B6D4" font-size="11" font-weight="700">ANDROID MOBILE FORM PREVIEW</text>
+  <text x="844" y="146" fill="#F8FAFC" font-size="15" font-weight="700" font-family="system-ui, -apple-system, sans-serif">DM-03 // Kaptai Spillway Gate Bay #04</text>
+
+  <rect x="844" y="168" width="376" height="84" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="862" y="194" fill="#F8FAFC" font-size="13">Piezometric Uplift Pressure *</text>
+  <text x="1198" y="194" fill="#EF4444" font-size="11" font-weight="700" text-anchor="end">RM</text>
+  <text x="862" y="218" fill="#94A3B8" font-size="11">SliderField // 0..250 kPa (step 1.0)</text>
+  <rect x="862" y="230" width="340" height="6" rx="3" fill="#1E293B"/>
+  <rect x="862" y="230" width="132" height="6" rx="3" fill="#F59E0B"/>
+
+  <rect x="844" y="266" width="376" height="84" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="862" y="292" fill="#F8FAFC" font-size="13">Radial Gate Elastomer Seal *</text>
+  <text x="1198" y="292" fill="#EF4444" font-size="11" font-weight="700" text-anchor="end">RM</text>
+  <text x="862" y="316" fill="#94A3B8" font-size="11">SegmentedGradeField // CS1..CS4</text>
+  <text x="862" y="336" fill="#F59E0B" font-size="11">CS1-Intact | CS2-Weeping | CS3-Torn | CS4</text>
+
+  <rect x="844" y="364" width="376" height="84" rx="4" fill="#0B0F19" stroke="#262C36"/>
+  <text x="862" y="390" fill="#F8FAFC" font-size="13">Immediate Gate Lockout Required *</text>
+  <text x="1198" y="390" fill="#EF4444" font-size="11" font-weight="700" text-anchor="end">RM</text>
+  <text x="862" y="414" fill="#94A3B8" font-size="11">HazardToggleField // comment required</text>
+  <text x="862" y="434" fill="#10B981" font-size="11">Default: NOMINAL (false)</text>
+
+  <!-- Bottom Full-Width: Transactional Outbox Sync Pipeline -->
+  <rect x="36" y="494" width="1208" height="192" rx="6" fill="#111827" stroke="#262C36" stroke-width="1.5"/>
+  <text x="60" y="524" fill="#06B6D4" font-size="11" font-weight="700" letter-spacing="1">OFFLINE-FIRST TRANSACTIONAL OUTBOX &amp; MUTEX SYNC PIPELINE (ADR-001 / ADR-002)</text>
+
+  <!-- Step 1 -->
+  <rect x="60" y="544" width="212" height="116" rx="4" fill="#0B0F19" stroke="#F59E0B"/>
+  <text x="76" y="568" fill="#F59E0B" font-size="11" font-weight="700">1. SQLDELIGHT SSOT</text>
+  <text x="76" y="592" fill="#F8FAFC" font-size="12">300ms Debounced Draft</text>
+  <text x="76" y="612" fill="#94A3B8" font-size="11">Zero field loss on</text>
+  <text x="76" y="630" fill="#94A3B8" font-size="11">Android process death</text>
+
+  <text x="286" y="608" fill="#F59E0B" font-size="20" font-weight="700">-&gt;</text>
+
+  <!-- Step 2 -->
+  <rect x="314" y="544" width="212" height="116" rx="4" fill="#0B0F19" stroke="#06B6D4"/>
+  <text x="330" y="568" fill="#06B6D4" font-size="11" font-weight="700">2. MEDIA PRE-UPLOAD</text>
+  <text x="330" y="592" fill="#F8FAFC" font-size="12">8KB Streaming SHA-256</text>
+  <text x="330" y="612" fill="#94A3B8" font-size="11">Resumable per-pin queue</text>
+  <text x="330" y="630" fill="#94A3B8" font-size="11">X-Content-SHA256 check</text>
+
+  <text x="540" y="608" fill="#06B6D4" font-size="20" font-weight="700">-&gt;</text>
+
+  <!-- Step 3 -->
+  <rect x="568" y="544" width="212" height="116" rx="4" fill="#0B0F19" stroke="#F59E0B"/>
+  <text x="584" y="568" fill="#F59E0B" font-size="11" font-weight="700">3. MUTEX LEDGER SYNC</text>
+  <text x="584" y="592" fill="#F8FAFC" font-size="12">POST /api/v1/ledger/sync</text>
+  <text x="584" y="612" fill="#94A3B8" font-size="11">Backoff 2s..300s + jitter</text>
+  <text x="584" y="630" fill="#94A3B8" font-size="11">WorkManager CONNECTED</text>
+
+  <text x="794" y="608" fill="#F97316" font-size="20" font-weight="700">-&gt;</text>
+
+  <!-- Step 4 -->
+  <rect x="822" y="544" width="184" height="116" rx="4" fill="#0B0F19" stroke="#F97316"/>
+  <text x="838" y="568" fill="#F97316" font-size="11" font-weight="700">4. HTTP 409 GATE</text>
+  <text x="838" y="592" fill="#F8FAFC" font-size="12">Optimistic Locking</text>
+  <text x="838" y="612" fill="#94A3B8" font-size="11">Additive 3-Way Merge</text>
+  <text x="838" y="630" fill="#94A3B8" font-size="11">Zero LWW overwrites</text>
+
+  <text x="1020" y="608" fill="#10B981" font-size="20" font-weight="700">-&gt;</text>
+
+  <!-- Step 5 -->
+  <rect x="1048" y="544" width="174" height="116" rx="4" fill="#0B0F19" stroke="#10B981"/>
+  <text x="1064" y="568" fill="#10B981" font-size="11" font-weight="700">5. WS BROADCAST</text>
+  <text x="1064" y="592" fill="#F8FAFC" font-size="12">Live Command Feed</text>
+  <text x="1064" y="612" fill="#94A3B8" font-size="11">15s Ping Heartbeat</text>
+  <text x="1064" y="630" fill="#94A3B8" font-size="11">Instant Hazard Alert</text>
+</svg>

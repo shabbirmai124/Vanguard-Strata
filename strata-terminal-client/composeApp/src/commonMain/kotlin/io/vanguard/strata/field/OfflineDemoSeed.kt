@@ -21,6 +21,7 @@ object OfflineDemoSeed {
     private const val DEMO_TOKEN_EXPIRY_MS = 9_999_999_999_000L
     private const val DEFAULT_UPDATED_AT_MS = 1_764_316_000_000L
     private const val COMPETING_SPALLING_MM = 26.5
+    private const val COMPETING_TIME_OFFSET_MS = 12_000L
 
     fun demoInspectorTokens(): AuthTokens = AuthTokens(
         accessToken = "offline-sandbox-jwt",
@@ -140,12 +141,13 @@ object OfflineDemoSeed {
                 ChecklistAnswer.OptionAnswer("corrosion_grade", "CS3-Poor")
             )
         }
+        val competingCapturedAt = local.clientCapturedAtEpochMillis + COMPETING_TIME_OFFSET_MS
         val hash = LedgerHasher.computeHash(
             recordId = "rec-remote-conflict-${local.structureId}",
             structureId = local.structureId,
             inspectorId = "insp-colleague-02",
             version = bumpedVersion,
-            clientCapturedAtEpochMillis = local.clientCapturedAtEpochMillis + 12_000L,
+            clientCapturedAtEpochMillis = competingCapturedAt,
             latitude = local.latitude,
             longitude = local.longitude,
             severity = SeverityLevel.CRITICAL_HAZARD,
@@ -158,6 +160,7 @@ object OfflineDemoSeed {
             inspectorId = "insp-colleague-02",
             inspectorName = "Eng. Arif Chowdhury",
             version = bumpedVersion,
+            clientCapturedAtEpochMillis = competingCapturedAt,
             severity = SeverityLevel.CRITICAL_HAZARD,
             checklistAnswers = mergedAnswers,
             pins = listOf(colleaguePin),

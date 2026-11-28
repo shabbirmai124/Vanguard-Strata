@@ -10,9 +10,11 @@ import io.vanguard.strata.contracts.CreateStructureRequest
 import io.vanguard.strata.contracts.DefectPin
 import io.vanguard.strata.contracts.InspectionLedgerRecord
 import io.vanguard.strata.contracts.LedgerHasher
+import io.vanguard.strata.contracts.SeverityLevel
 import io.vanguard.strata.contracts.StrataClock
 import io.vanguard.strata.contracts.StrataResult
 import io.vanguard.strata.contracts.StructureCategory
+import io.vanguard.strata.contracts.SyncState
 import io.vanguard.strata.contracts.TelemetryEnvelope
 import io.vanguard.strata.field.OfflineDemoSeed
 import kotlinx.coroutines.CoroutineDispatcher
@@ -23,6 +25,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -247,8 +250,8 @@ class CommandCenterViewModel(
             return
         }
         streamJob = scope.launch {
-            syncEngine.refreshStructuresFromRemote()
-            _state.update { it.copy(wsConnected = true) }
+            val refreshResult = syncEngine.refreshStructuresFromRemote()
+            _state.update { it.copy(wsConnected = refreshResult is StrataResult.Success) }
             remoteApi.observeCommandStream().collect { envelope ->
                 _state.update { current ->
                     val nextFeed = (listOf(envelope) + current.liveFeed).take(MAX_FEED_ITEMS)
@@ -263,6 +266,7 @@ class CommandCenterViewModel(
                     syncEngine.refreshStructuresFromRemote()
                 }
             }
+            _state.update { it.copy(wsConnected = false) }
         }
     }
 
@@ -271,48 +275,15 @@ class CommandCenterViewModel(
         loadChainJob?.cancel()
         loadChainJob = scope.launch {
             val remoteChain = remoteApi.fetchChainForStructure(structId)
-            val records = when (remoteChain) {
-                is StrataResult.Success -> remoteChain.data
-                is StrataResult.Failure -> emptyList()
-            }
-            val effectiveRecords = if (records.isNotEmpty()) {
-                records
+            val remoteRecords = (remoteChain as? StrataResult.Success)?.data.orEmpty()
+            val effectiveRecords = if (remoteRecords.isNotEmpty()) {
+                remoteRecords
             } else {
-                val localPins = OfflineDemoSeed.sampleHistoricalPins(structId)
-                if (localPins.isEmpty()) {
-                    emptyList()
-                } else {
-                    val hash = LedgerHasher.computeHash(
-                        recordId = "seed-$structId-v1",
-                        structureId = structId,
-                        inspectorId = "user-inspector-demo",
-                        version = 1L,
-                        clientCapturedAtEpochMillis = 1_764_316_000_000L,
-                        latitude = 23.467500,
-                        longitude = 90.261800,
-                        severity = io.vanguard.strata.contracts.SeverityLevel.MODERATE,
-                        checklistAnswers = emptyList(),
-                        pins = localPins,
-                        previousRecordHash = LedgerHasher.GENESIS_HASH
-                    )
-                    listOf(
-                        InspectionLedgerRecord(
-                            recordId = "seed-$structId-v1",
-                            structureId = structId,
-                            inspectorId = "user-inspector-demo",
-                            inspectorName = "Eng. Tariq Rahman",
-                            version = 1L,
-                            clientCapturedAtEpochMillis = 1_764_316_000_000L,
-                            latitude = 23.467500,
-                            longitude = 90.261800,
-                            severity = io.vanguard.strata.contracts.SeverityLevel.MODERATE,
-                            checklistAnswers = emptyList(),
-                            pins = localPins,
-                            previousRecordHash = LedgerHasher.GENESIS_HASH,
-                            recordHash = hash
-                        )
-                    )
-                }
+                val localSealed = localRepository.observeInspectionsForStructure(structId)
+                    .first()
+                    .filter { it.syncState != SyncState.DRAFT }
+                    .map { it.record }
+                localSealed.ifEmpty { buildOfflineSeedChain(structId) }
             }
 
             val slices = effectiveRecords.map { rec ->
@@ -326,6 +297,43 @@ class CommandCenterViewModel(
             }
             _state.update { it.copy(chainRecords = effectiveRecords, timelineRecords = slices) }
         }
+    }
+
+    private fun buildOfflineSeedChain(structId: String): List<InspectionLedgerRecord> {
+        val localPins = OfflineDemoSeed.sampleHistoricalPins(structId)
+        if (localPins.isEmpty()) {
+            return emptyList()
+        }
+        val hash = LedgerHasher.computeHash(
+            recordId = "seed-$structId-v1",
+            structureId = structId,
+            inspectorId = "user-inspector-demo",
+            version = 1L,
+            clientCapturedAtEpochMillis = SEED_TIMESTAMP_MS,
+            latitude = DEFAULT_LAT,
+            longitude = DEFAULT_LON,
+            severity = SeverityLevel.MODERATE,
+            checklistAnswers = emptyList(),
+            pins = localPins,
+            previousRecordHash = LedgerHasher.GENESIS_HASH
+        )
+        return listOf(
+            InspectionLedgerRecord(
+                recordId = "seed-$structId-v1",
+                structureId = structId,
+                inspectorId = "user-inspector-demo",
+                inspectorName = "Eng. Tariq Rahman",
+                version = 1L,
+                clientCapturedAtEpochMillis = SEED_TIMESTAMP_MS,
+                latitude = DEFAULT_LAT,
+                longitude = DEFAULT_LON,
+                severity = SeverityLevel.MODERATE,
+                checklistAnswers = emptyList(),
+                pins = localPins,
+                previousRecordHash = LedgerHasher.GENESIS_HASH,
+                recordHash = hash
+            )
+        )
     }
 
     private fun runFullChainAudit() {
@@ -394,5 +402,6 @@ class CommandCenterViewModel(
         private const val MAX_FEED_ITEMS = 60
         private const val DEFAULT_LAT = 23.4675
         private const val DEFAULT_LON = 90.2618
+        private const val SEED_TIMESTAMP_MS = 1_764_316_000_000L
     }
 }

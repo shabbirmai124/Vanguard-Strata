@@ -11,11 +11,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -53,6 +56,18 @@ class AndroidKeystoreCredentialStore(
                 StrataResult.Failure(
                     StrataError.StorageFailure("keystore_decrypt", ex.message ?: "Keystore decryption failed")
                 )
+            } catch (ex: ProviderException) {
+                StrataResult.Failure(
+                    StrataError.StorageFailure("keystore_provider", ex.message ?: "Keystore provider unavailable")
+                )
+            } catch (ex: SerializationException) {
+                StrataResult.Failure(
+                    StrataError.StorageFailure("keystore_corrupt", ex.message ?: "Stored session payload corrupt")
+                )
+            } catch (ex: IOException) {
+                StrataResult.Failure(
+                    StrataError.StorageFailure("keystore_io", ex.message ?: "Unable to read session vault")
+                )
             }
         }
     }
@@ -76,6 +91,14 @@ class AndroidKeystoreCredentialStore(
                 StrataResult.Failure(
                     StrataError.StorageFailure("keystore_encrypt", ex.message ?: "Keystore encryption failed")
                 )
+            } catch (ex: ProviderException) {
+                StrataResult.Failure(
+                    StrataError.StorageFailure("keystore_provider", ex.message ?: "Keystore provider unavailable")
+                )
+            } catch (ex: IOException) {
+                StrataResult.Failure(
+                    StrataError.StorageFailure("keystore_io", ex.message ?: "Unable to write session vault")
+                )
             }
         }
     }
@@ -97,6 +120,10 @@ class AndroidKeystoreCredentialStore(
             } catch (ex: GeneralSecurityException) {
                 StrataResult.Failure(
                     StrataError.StorageFailure("keystore_probe", ex.message ?: "Keystore unavailable")
+                )
+            } catch (ex: ProviderException) {
+                StrataResult.Failure(
+                    StrataError.StorageFailure("keystore_probe", ex.message ?: "Keystore provider unavailable")
                 )
             }
         }

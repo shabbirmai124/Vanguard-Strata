@@ -19,6 +19,7 @@ import io.vanguard.strata.client.telemetry.MediaCaptureBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
         if (callback != null) {
             runCatching { connectivityManager?.unregisterNetworkCallback(callback) }
         }
+        activityScope.cancel()
         super.onDestroy()
     }
 

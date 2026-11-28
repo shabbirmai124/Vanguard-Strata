@@ -96,6 +96,19 @@ class MediaStorageService(
         computed == normalized
     }
 
+    suspend fun readVerifiedMediaBytes(photoSha256: String): ByteArray? = withContext(Dispatchers.IO) {
+        val normalized = photoSha256.trim().lowercase().removeSuffix(".jpg")
+        if (!HEX_64_REGEX.matches(normalized)) {
+            return@withContext null
+        }
+        val target = assetPathFor(normalized)
+        if (!fileSystem.exists(target)) {
+            return@withContext null
+        }
+        val bytes = fileSystem.source(target).buffer().use { it.readByteArray() }
+        if (LedgerHasher.computeBytesSha256(bytes) == normalized) bytes else null
+    }
+
     fun assetPathString(photoSha256: String): String = assetPathFor(photoSha256.lowercase()).toString()
 
     private fun assetPathFor(sha256: String): Path = rootPath / "$sha256.jpg"

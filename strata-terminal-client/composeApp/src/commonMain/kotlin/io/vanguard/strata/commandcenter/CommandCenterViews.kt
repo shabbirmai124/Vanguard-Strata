@@ -85,7 +85,7 @@ fun CommandCenterScreen(
             .fillMaxSize()
             .background(StrataColors.ObsidianBg)
             .onPreviewKeyEvent { keyEvent ->
-                handleDesktopTabShortcut(keyEvent, viewModel::dispatch)
+                handleDesktopTabShortcut(keyEvent, state.activeTab, viewModel::dispatch)
             }
     ) {
         CommandCenterTopHeader(
@@ -116,9 +116,10 @@ fun CommandCenterScreen(
 
 private fun handleDesktopTabShortcut(
     keyEvent: androidx.compose.ui.input.key.KeyEvent,
+    activeTab: CommandCenterTab,
     onDispatch: (CommandCenterIntent) -> Unit
 ): Boolean {
-    if (keyEvent.type != KeyEventType.KeyDown) {
+    if (keyEvent.type != KeyEventType.KeyDown || activeTab == CommandCenterTab.SCHEMA_BUILDER) {
         return false
     }
     val tab = when (keyEvent.key) {
@@ -156,11 +157,11 @@ private fun CommandCenterTopHeader(
             StrataSecondaryButton(text = "FIELD MODE", onClick = onBack)
             Column {
                 Text(
-                    text = "VANGUARD STRATA // COMMAND CENTER",
+                    text = "COMMAND CENTER",
                     style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
                 )
                 Text(
-                    text = if (wsConnected) "CONNECTED // HEARTBEAT 15s" else "DISCONNECTED // RETRYING",
+                    text = if (wsConnected) "LIVE STREAM" else "OFFLINE",
                     style = StrataTypography.MonoData.copy(
                         color = if (wsConnected) StrataColors.VerifiedEmerald else StrataColors.ConflictOrange
                     )
@@ -171,10 +172,10 @@ private fun CommandCenterTopHeader(
             CommandCenterTab.entries.forEach { tab ->
                 val selected = tab == activeTab
                 val shortLabel = when (tab) {
-                    CommandCenterTab.LIVE_OPERATIONS -> "[1] OPS BOARD"
-                    CommandCenterTab.BLUEPRINT_HEATMAP -> "[2] HEATMAP"
-                    CommandCenterTab.AUDIT_CONSOLE -> "[3] AUDIT CHAIN"
-                    CommandCenterTab.SCHEMA_BUILDER -> "[4] SCHEMA BUILDER"
+                    CommandCenterTab.LIVE_OPERATIONS -> "OPS"
+                    CommandCenterTab.BLUEPRINT_HEATMAP -> "HEATMAP"
+                    CommandCenterTab.AUDIT_CONSOLE -> "AUDIT"
+                    CommandCenterTab.SCHEMA_BUILDER -> "SCHEMA"
                 }
                 StrataSecondaryButton(
                     text = shortLabel,
@@ -426,16 +427,16 @@ private fun LedgerAuditConsole(
         ) {
             Column {
                 Text(
-                    text = "CRYPTOGRAPHIC AUDIT CHAIN VERIFIER",
+                    text = "AUDIT CHAIN",
                     style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
                 )
                 Text(
-                    text = "Sequential Genesis-to-Tip SHA-256 Verification (${state.chainRecords.size} blocks)",
+                    text = "SHA-256 Chain (${state.chainRecords.size} blocks)",
                     style = StrataTypography.AppTypography.titleMedium
                 )
             }
             StrataPrimaryButton(
-                text = "Verify Complete Chain Integrity",
+                text = "Verify Chain",
                 onClick = { onDispatch(CommandCenterIntent.VerifyCompleteChain) }
             )
         }
@@ -649,7 +650,7 @@ private fun BuilderActionButtons(
         )
     }
     StrataPrimaryButton(
-        text = "Publish Asset & Schema to Ktor Server",
+        text = "Publish Asset & Schema",
         onClick = { onDispatch(CommandCenterIntent.PublishNewStructure) },
         modifier = Modifier.fillMaxWidth()
     )

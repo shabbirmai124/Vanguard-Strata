@@ -3,8 +3,12 @@ package io.vanguard.strata.client.network
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
@@ -255,7 +259,17 @@ class KtorStrataRemoteApi(
                 continue
             }
             try {
-                apiClient.webSocket("$wsBase${ApiRoutes.COMMAND_STREAM_WS}") {
+                apiClient.webSocket(
+                    urlString = "$wsBase${ApiRoutes.COMMAND_STREAM_WS}",
+                    request = {
+                        if (!structureIdFilter.isNullOrBlank()) {
+                            parameter(ApiRoutes.QUERY_STRUCTURE_ID, structureIdFilter)
+                        }
+                        if (!regionFilter.isNullOrBlank()) {
+                            parameter(ApiRoutes.QUERY_REGION, regionFilter)
+                        }
+                    }
+                ) {
                     for (frame in incoming) {
                         if (frame is Frame.Text) {
                             val envelope = runCatching {
@@ -271,7 +285,16 @@ class KtorStrataRemoteApi(
                 throw ex
             } catch (ex: IOException) {
                 println("telemetry ws disconnected: ${ex.message ?: "io error"}")
-                delay(WS_RECONNECT_DELAY_MS)
+            } catch (ex: HttpRequestTimeoutException) {
+                println("telemetry ws timeout: ${ex.message ?: "request timeout"}")
+            } catch (ex: ConnectTimeoutException) {
+                println("telemetry ws connect timeout: ${ex.message ?: "connect timeout"}")
+            } catch (ex: SocketTimeoutException) {
+                println("telemetry ws socket timeout: ${ex.message ?: "socket timeout"}")
+            } catch (ex: ResponseException) {
+                println("telemetry ws handshake rejected: ${ex.response.status}")
+            } catch (ex: IllegalStateException) {
+                println("telemetry ws unavailable: ${ex.message ?: "illegal state"}")
             }
             delay(WS_RECONNECT_DELAY_MS)
         }
@@ -332,6 +355,12 @@ class KtorStrataRemoteApi(
         block()
     } catch (ex: CancellationException) {
         throw ex
+    } catch (ex: HttpRequestTimeoutException) {
+        StrataResult.Failure(StrataError.NetworkUnavailable(ex.message ?: "request timeout"))
+    } catch (ex: ConnectTimeoutException) {
+        StrataResult.Failure(StrataError.NetworkUnavailable(ex.message ?: "connect timeout"))
+    } catch (ex: SocketTimeoutException) {
+        StrataResult.Failure(StrataError.NetworkUnavailable(ex.message ?: "socket timeout"))
     } catch (ex: IOException) {
         StrataResult.Failure(StrataError.NetworkUnavailable(ex.message ?: "network unreachable"))
     } catch (ex: SerializationException) {

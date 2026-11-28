@@ -143,6 +143,10 @@ class OutboxConflictViewModel(
     private fun openResolver(recordId: String) {
         val local = _state.value.records.firstOrNull { it.record.recordId == recordId } ?: return
         val server = local.serverConflictSnapshot ?: return
+        openConflictDraft(local, server)
+    }
+
+    private fun openConflictDraft(local: LocalInspection, server: InspectionLedgerRecord) {
         val allPinIds = (local.record.pins + server.pins).map { it.pinId }.toSet()
         _state.update {
             it.copy(
@@ -161,7 +165,11 @@ class OutboxConflictViewModel(
         val competing = OfflineDemoSeed.syntheticServerCompetingRecord(local.record)
         scope.launch {
             repository.markConflictDetected(local.record.recordId, competing)
-            openResolver(local.record.recordId)
+            val updatedLocal = local.copy(
+                syncState = SyncState.CONFLICT_DETECTED,
+                serverConflictSnapshot = competing
+            )
+            openConflictDraft(updatedLocal, competing)
         }
     }
 
@@ -239,10 +247,10 @@ fun OutboxConflictScreen(
             StrataSecondaryButton(text = "BACK", onClick = { viewModel.dispatch(OutboxIntent.NavigateBack) })
             Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
-                    text = "TRANSACTIONAL OUTBOX // MUTEX SYNC",
+                    text = "OUTBOX QUEUE",
                     style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
                 )
-                Text(text = "Ledger Queue & Conflict Studio", style = StrataTypography.AppTypography.titleMedium)
+                Text(text = "Sync & Conflicts", style = StrataTypography.AppTypography.titleMedium)
             }
             StrataPrimaryButton(
                 text = "SYNC",

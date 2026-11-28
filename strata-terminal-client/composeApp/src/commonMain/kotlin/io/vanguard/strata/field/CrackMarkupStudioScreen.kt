@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +51,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 enum class MarkupTool {
     CIRCLE,
@@ -92,6 +97,22 @@ class CrackMarkupViewModel(
 
     private val _effects = Channel<CrackMarkupEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
+
+    init {
+        scope.launch {
+            coordinator.selectedPinId.collect { pinId ->
+                val pin = coordinator.draft.value?.pins?.firstOrNull { it.pinId == pinId }
+                _state.update { current ->
+                    current.copy(
+                        annotations = pin?.markupAnnotations.orEmpty(),
+                        redoStack = emptyList(),
+                        capturedMedia = null,
+                        errorMessage = null
+                    )
+                }
+            }
+        }
+    }
 
     fun dispatch(intent: CrackMarkupIntent) {
         when (intent) {
@@ -171,10 +192,10 @@ fun CrackMarkupStudioScreen(
             StrataSecondaryButton(text = "BACK", onClick = { viewModel.dispatch(CrackMarkupIntent.NavigateBack) })
             Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
-                    text = "OPTICAL RETICLE & MARKUP STUDIO",
+                    text = "RETICLE & MARKUP",
                     style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
                 )
-                Text(text = "Crack Photo & SHA-256 Sealer", style = StrataTypography.AppTypography.titleMedium)
+                Text(text = "Photo Markup & SHA-256", style = StrataTypography.AppTypography.titleMedium)
             }
         }
 
@@ -197,7 +218,7 @@ fun CrackMarkupStudioScreen(
         OutlinedTextField(
             value = state.calloutLabel,
             onValueChange = { viewModel.dispatch(CrackMarkupIntent.CalloutChanged(it)) },
-            label = { Text("Millimeter Scale Callout Label") },
+            label = { Text("Callout Label") },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = StrataColors.SafetyAmber,
@@ -209,7 +230,7 @@ fun CrackMarkupStudioScreen(
         )
 
         StrataPrimaryButton(
-            text = if (state.isCapturing) "Flattening & Hashing SHA-256..." else "Capture & Seal Photo SHA-256",
+            text = if (state.isCapturing) "Sealing Photo..." else "Capture & Seal Photo",
             onClick = { viewModel.dispatch(CrackMarkupIntent.CaptureAndSealPhoto) },
             enabled = !state.isCapturing,
             modifier = Modifier.fillMaxWidth()
@@ -275,6 +296,20 @@ private fun CrackReticleMarkupCanvas(
             .background(StrataColors.SlateSurface)
             .border(1.dp, StrataColors.HairlineBorder, StrataTokens.CardShape)
             .pointerInput(activeTool, calloutLabel) {
+                detectTapGestures { offset ->
+                    if (activeTool == MarkupTool.CALLOUT) {
+                        buildDragAnnotation(
+                            start = offset,
+                            end = offset,
+                            width = size.width.toFloat(),
+                            height = size.height.toFloat(),
+                            activeTool = activeTool,
+                            calloutLabel = calloutLabel
+                        )?.let(onAnnotationCreated)
+                    }
+                }
+            }
+            .pointerInput(activeTool, calloutLabel) {
                 detectDragGestures(
                     onDragStart = { offset ->
                         dragStart = offset
@@ -292,6 +327,10 @@ private fun CrackReticleMarkupCanvas(
                         )?.let(onAnnotationCreated)
                         dragStart = null
                         dragCurrent = null
+                    },
+                    onDragCancel = {
+                        dragStart = null
+                        dragCurrent = null
                     }
                 )
             }
@@ -299,6 +338,17 @@ private fun CrackReticleMarkupCanvas(
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawReticleOverlay()
             drawVectorAnnotations(annotations)
+            val preview = buildDragAnnotation(
+                start = dragStart,
+                end = dragCurrent,
+                width = size.width,
+                height = size.height,
+                activeTool = activeTool,
+                calloutLabel = calloutLabel
+            )
+            if (preview != null) {
+                drawVectorAnnotations(listOf(preview))
+            }
         }
     }
 }
@@ -345,6 +395,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawReticleOverlay(
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVectorAnnotations(
     annotations: List<VectorMarkupAnnotation>
 ) {
+    val strokePx = MARKUP_STROKE_DP.dp.toPx()
+    val headLen = ARROW_HEAD_DP.dp.toPx()
     for (item in annotations) {
         when (item) {
             is VectorMarkupAnnotation.CircleHighlight -> {
@@ -353,22 +405,37 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVectorAnnotatio
                     color = StrataColors.HazardCrimson,
                     radius = radius,
                     center = Offset(item.centerX * size.width, item.centerY * size.height),
-                    style = Stroke(3.dp.toPx())
+                    style = Stroke(strokePx)
                 )
             }
             is VectorMarkupAnnotation.DirectionalArrow -> {
-                drawLine(
-                    color = StrataColors.HazardCrimson,
-                    start = Offset(item.startX * size.width, item.startY * size.height),
-                    end = Offset(item.endX * size.width, item.endY * size.height),
-                    strokeWidth = 3.dp.toPx()
+                val start = Offset(item.startX * size.width, item.startY * size.height)
+                val end = Offset(item.endX * size.width, item.endY * size.height)
+                drawLine(StrataColors.HazardCrimson, start, end, strokeWidth = strokePx)
+                val angle = atan2((end.y - start.y).toDouble(), (end.x - start.x).toDouble())
+                val wingA = Offset(
+                    x = end.x - (headLen * cos(angle - ARROW_WING_RAD)).toFloat(),
+                    y = end.y - (headLen * sin(angle - ARROW_WING_RAD)).toFloat()
                 )
+                val wingB = Offset(
+                    x = end.x - (headLen * cos(angle + ARROW_WING_RAD)).toFloat(),
+                    y = end.y - (headLen * sin(angle + ARROW_WING_RAD)).toFloat()
+                )
+                drawLine(StrataColors.HazardCrimson, end, wingA, strokeWidth = strokePx)
+                drawLine(StrataColors.HazardCrimson, end, wingB, strokeWidth = strokePx)
             }
             is VectorMarkupAnnotation.MillimeterCallout -> {
+                val center = Offset(item.anchorX * size.width, item.anchorY * size.height)
                 drawCircle(
                     color = StrataColors.SafetyAmber,
-                    radius = 6.dp.toPx(),
-                    center = Offset(item.anchorX * size.width, item.anchorY * size.height)
+                    radius = CALLOUT_OUTER_DP.dp.toPx(),
+                    center = center,
+                    style = Stroke(CALLOUT_RING_DP.dp.toPx())
+                )
+                drawCircle(
+                    color = StrataColors.SafetyAmber,
+                    radius = CALLOUT_CORE_DP.dp.toPx(),
+                    center = center
                 )
             }
         }
@@ -381,3 +448,9 @@ private const val RETICLE_ALPHA = 0.45f
 private const val TICK_COUNT = 5
 private const val TICK_STEP_DP = 16
 private const val TICK_HALF_PX = 8f
+private const val MARKUP_STROKE_DP = 3
+private const val ARROW_HEAD_DP = 14
+private const val ARROW_WING_RAD = PI / 6.0
+private const val CALLOUT_OUTER_DP = 10
+private const val CALLOUT_RING_DP = 2
+private const val CALLOUT_CORE_DP = 4

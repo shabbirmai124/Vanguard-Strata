@@ -196,13 +196,13 @@ fun DiagnosticsSuiteScreen(
             StrataSecondaryButton(text = "BACK", onClick = { viewModel.dispatch(DiagnosticsIntent.NavigateBack) })
             Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
-                    text = "HARDWARE TELEMETRY // ALPHA=0.85",
+                    text = "TELEMETRY // ALPHA 0.85",
                     style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
                 )
-                Text(text = "Inclinometer & Vibration Analyzer", style = StrataTypography.AppTypography.titleMedium)
+                Text(text = "Inclinometer & Vibration", style = StrataTypography.AppTypography.titleMedium)
             }
             StrataStatusBadge(
-                label = if (state.isSensorActive) "STREAMING" else "PAUSED",
+                label = if (state.isSensorActive) "LIVE" else "PAUSED",
                 accentColor = if (state.isSensorActive) StrataColors.VerifiedEmerald else StrataColors.TextMuted
             )
         }
@@ -222,7 +222,7 @@ fun DiagnosticsSuiteScreen(
         )
 
         StrataPrimaryButton(
-            text = if (state.isCapturingBurst) "Locking Peak Window..." else "Capture 3-Second Telemetry Burst",
+            text = if (state.isCapturingBurst) "Locking 3s Burst..." else "Capture 3s Burst",
             onClick = { viewModel.dispatch(DiagnosticsIntent.CaptureThreeSecondBurst) },
             enabled = !state.isCapturingBurst && frame != null,
             modifier = Modifier.fillMaxWidth()

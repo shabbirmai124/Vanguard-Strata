@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
 data class BootUiState(
     val databaseOk: Boolean? = null,
     val keystoreOk: Boolean? = null,
-    val detail: String = "Running SQLite PRAGMA quick_check and Keystore AES-GCM probe...",
+    val detail: String = "Verifying SQLite integrity and keystore...",
     val corruptionDetected: Boolean = false,
     val exportedRecoveryMessage: String? = null
 )
@@ -157,18 +157,18 @@ fun BootIntegrityScreen(
     ) {
         StrataPanel(modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
             Text(
-                text = "VANGUARD STRATA // SYSTEM BOOT",
+                text = "VANGUARD STRATA",
                 style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Cryptographic & Storage Integrity Probe",
+                text = "System Integrity",
                 style = StrataTypography.AppTypography.headlineMedium
             )
             Spacer(modifier = Modifier.height(16.dp))
-            BootProbeRow("SQLITE PRAGMA INTEGRITY", state.databaseOk)
+            BootProbeRow("SQLITE STORAGE", state.databaseOk)
             Spacer(modifier = Modifier.height(8.dp))
-            BootProbeRow("KEYSTORE AES-GCM VAULT", state.keystoreOk)
+            BootProbeRow("KEYSTORE VAULT", state.keystoreOk)
             Spacer(modifier = Modifier.height(12.dp))
             Text(text = state.detail, style = StrataTypography.MonoData.copy(color = StrataColors.TextMuted))
 
@@ -277,7 +277,7 @@ class AuthViewModel(
             when (val result = remoteApi.login(current.email.trim(), current.password)) {
                 is StrataResult.Success -> {
                     syncEngine.refreshStructuresFromRemote()
-                    _state.update { it.copy(isSubmitting = false) }
+                    _state.update { it.copy(isSubmitting = false, password = "") }
                     _effects.send(AuthEffect.Authenticated(result.data.user.role, offlineSeeded = false))
                 }
                 is StrataResult.Failure -> {
@@ -365,17 +365,17 @@ private fun AuthCredentialsCard(
 
     StrataPanel(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "VANGUARD STRATA // FIELD TERMINAL AUTH",
+            text = "VANGUARD STRATA",
             style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Text(text = "Inspector Badge Sign-In", style = StrataTypography.AppTypography.headlineMedium)
+        Text(text = "Sign In", style = StrataTypography.AppTypography.headlineMedium)
         Spacer(modifier = Modifier.height(14.dp))
 
         OutlinedTextField(
             value = state.email,
             onValueChange = { onDispatch(AuthIntent.EmailChanged(it)) },
-            label = { Text("Corporate Badge Email") },
+            label = { Text("Email") },
             placeholder = { Text("inspector@vanguard-strata.io") },
             isError = state.emailError != null,
             supportingText = state.emailError?.let { err -> { Text(err) } },
@@ -388,7 +388,7 @@ private fun AuthCredentialsCard(
         OutlinedTextField(
             value = state.password,
             onValueChange = { onDispatch(AuthIntent.PasswordChanged(it)) },
-            label = { Text("Passphrase") },
+            label = { Text("Password") },
             visualTransformation = if (state.passwordVisible) {
                 VisualTransformation.None
             } else {
@@ -416,7 +416,7 @@ private fun AuthCredentialsCard(
 
         Spacer(modifier = Modifier.height(16.dp))
         StrataPrimaryButton(
-            text = if (state.isSubmitting) "Authenticating..." else "Sign In To Terminal",
+            text = if (state.isSubmitting) "Signing In..." else "Sign In",
             onClick = { onDispatch(AuthIntent.SubmitLogin) },
             enabled = !state.isSubmitting,
             modifier = Modifier.fillMaxWidth()
@@ -430,34 +430,31 @@ private fun RecruiterSandboxCard(
     onLaunch: (UserRole) -> Unit
 ) {
     StrataPanel(
-        borderColor = StrataColors.SafetyAmber.copy(alpha = 0.55f),
+        borderColor = StrataColors.HairlineBorder,
         backgroundColor = StrataColors.SlateElevated,
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = "EVALUATION SANDBOX // ZERO-SETUP",
+            text = "DEMO WORKSPACE",
             style = StrataTypography.MonoLabelSmall.copy(color = StrataColors.SafetyAmber)
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Provisions realistic civil assets (BR-204 Viaduct, TN-09 Tunnel, BR-118 Span) " +
-                "via server or local offline SQLDelight seed.",
+            text = "Launch pre-seeded offline infrastructure workspace.",
             style = StrataTypography.AppTypography.bodyMedium
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         StrataPrimaryButton(
-            text = "Launch Recruiter Demo Session (Inspector)",
+            text = "Inspector Demo",
             onClick = { onLaunch(UserRole.INSPECTOR) },
             enabled = !isBusy,
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         StrataSecondaryButton(
-            text = "Open Supervisor Command Center Demo",
+            text = "Supervisor Command Center",
             onClick = { onLaunch(UserRole.SUPERVISOR) },
             enabled = !isBusy,
-            borderColor = StrataColors.SyncingCyan,
-            contentColor = StrataColors.SyncingCyan,
             modifier = Modifier.fillMaxWidth()
         )
     }
