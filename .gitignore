@@ -1,0 +1,17 @@
+.gradle/
+build/
+*/build/
+*/*/build/
+*/*/*/build/
+build-logic/.gradle/
+build-logic/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+*.jks
+*.keystore
+*.db
+*.sqlite
+strata-media/
+.env

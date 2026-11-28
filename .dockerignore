@@ -1,0 +1,15 @@
+.git/
+.gradle/
+.idea/
+*/build/
+*/*/build/
+*/*/*/build/
+build/
+build-logic/.gradle/
+build-logic/build/
+local.properties
+*.db
+*.sqlite
+strata-local-db*
+strata-media/
+.env

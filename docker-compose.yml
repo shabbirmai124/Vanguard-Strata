@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vanguard-strata-postgres
+    environment:
+      POSTGRES_DB: vanguard_strata
+      POSTGRES_USER: strata
+      POSTGRES_PASSWORD: strata_local_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - strata_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U strata -d vanguard_strata"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  strata-engine-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vanguard-strata-server
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      STRATA_DB_URL: "jdbc:postgresql://postgres:5432/vanguard_strata"
+      STRATA_DB_USER: "strata"
+      STRATA_DB_PASSWORD: "strata_local_dev_password"
+      STRATA_JWT_SECRET: "${STRATA_JWT_SECRET:-vanguard-strata-compose-hmac-secret-change-in-prod}"
+      STRATA_MEDIA_DIR: "/var/lib/vanguard-strata/media"
+    ports:
+      - "8080:8080"
+    volumes:
+      - strata_media_vault:/var/lib/vanguard-strata/media
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  strata_pg_data:
+  strata_media_vault:

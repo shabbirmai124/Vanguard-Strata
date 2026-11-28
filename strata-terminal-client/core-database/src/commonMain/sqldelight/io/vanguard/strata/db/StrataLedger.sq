@@ -1,0 +1,199 @@
+CREATE TABLE CachedStructureEntity (
+    structureId TEXT NOT NULL PRIMARY KEY,
+    structureCode TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    region TEXT NOT NULL,
+    centerLatitude REAL NOT NULL,
+    centerLongitude REAL NOT NULL,
+    blueprintAssetUrl TEXT NOT NULL,
+    localBlueprintPath TEXT,
+    checklistSchemaJson TEXT NOT NULL,
+    authoritativeVersion INTEGER NOT NULL,
+    latestRecordHash TEXT NOT NULL,
+    updatedAtEpochMillis INTEGER NOT NULL
+);
+
+CREATE TABLE LocalInspectionEntity (
+    recordId TEXT NOT NULL PRIMARY KEY,
+    structureId TEXT NOT NULL REFERENCES CachedStructureEntity(structureId) ON DELETE CASCADE,
+    inspectorId TEXT NOT NULL,
+    inspectorName TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    clientCapturedAtEpochMillis INTEGER NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    severity TEXT NOT NULL,
+    checklistAnswersJson TEXT NOT NULL,
+    previousHash TEXT NOT NULL,
+    recordHash TEXT NOT NULL,
+    syncState TEXT NOT NULL,
+    serverConflictPayloadJson TEXT,
+    retryCount INTEGER NOT NULL DEFAULT 0,
+    nextAttemptEpochMillis INTEGER NOT NULL DEFAULT 0,
+    updatedAtEpochMillis INTEGER NOT NULL
+);
+
+CREATE INDEX idx_local_inspection_structure_time
+    ON LocalInspectionEntity(structureId, updatedAtEpochMillis);
+
+CREATE INDEX idx_local_inspection_sync_state
+    ON LocalInspectionEntity(syncState, nextAttemptEpochMillis);
+
+CREATE TABLE LocalDefectPinEntity (
+    pinId TEXT NOT NULL PRIMARY KEY,
+    recordId TEXT NOT NULL REFERENCES LocalInspectionEntity(recordId) ON DELETE CASCADE,
+    pinNumber INTEGER NOT NULL,
+    normalizedX REAL NOT NULL,
+    normalizedY REAL NOT NULL,
+    crackWidthMm REAL NOT NULL,
+    tiltAngleDegrees REAL NOT NULL,
+    peakVibrationHz REAL NOT NULL,
+    localPhotoUri TEXT,
+    photoSha256 TEXT NOT NULL,
+    markupAnnotationsJson TEXT NOT NULL,
+    notes TEXT NOT NULL
+);
+
+CREATE INDEX idx_local_pins_record ON LocalDefectPinEntity(recordId);
+
+CREATE TABLE MediaUploadQueueEntity (
+    mediaId TEXT NOT NULL PRIMARY KEY,
+    recordId TEXT NOT NULL REFERENCES LocalInspectionEntity(recordId) ON DELETE CASCADE,
+    pinId TEXT NOT NULL,
+    localFilePath TEXT NOT NULL,
+    photoSha256 TEXT NOT NULL,
+    byteSize INTEGER NOT NULL,
+    uploadedBytes INTEGER NOT NULL DEFAULT 0,
+    uploadStatus TEXT NOT NULL,
+    retryCount INTEGER NOT NULL DEFAULT 0,
+    serverStorageUrl TEXT,
+    updatedAtEpochMillis INTEGER NOT NULL
+);
+
+CREATE INDEX idx_media_queue_record_status ON MediaUploadQueueEntity(recordId, uploadStatus);
+
+CREATE TABLE SyncAttemptLogEntity (
+    logId INTEGER PRIMARY KEY AUTOINCREMENT,
+    recordId TEXT NOT NULL,
+    attemptedAtEpochMillis INTEGER NOT NULL,
+    httpStatusCode INTEGER,
+    outcome TEXT NOT NULL,
+    detail TEXT NOT NULL
+);
+
+insertStructureIgnore:
+INSERT OR IGNORE INTO CachedStructureEntity(
+    structureId, structureCode, title, category, region,
+    centerLatitude, centerLongitude, blueprintAssetUrl, localBlueprintPath,
+    checklistSchemaJson, authoritativeVersion, latestRecordHash, updatedAtEpochMillis
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateStructure:
+UPDATE CachedStructureEntity
+SET structureCode = ?, title = ?, category = ?, region = ?,
+    centerLatitude = ?, centerLongitude = ?, blueprintAssetUrl = ?, localBlueprintPath = ?,
+    checklistSchemaJson = ?, authoritativeVersion = ?, latestRecordHash = ?, updatedAtEpochMillis = ?
+WHERE structureId = ?;
+
+selectAllStructures:
+SELECT * FROM CachedStructureEntity ORDER BY structureCode ASC;
+
+selectStructureById:
+SELECT * FROM CachedStructureEntity WHERE structureId = ?;
+
+insertInspectionIgnore:
+INSERT OR IGNORE INTO LocalInspectionEntity(
+    recordId, structureId, inspectorId, inspectorName, version,
+    clientCapturedAtEpochMillis, latitude, longitude, severity, checklistAnswersJson,
+    previousHash, recordHash, syncState, serverConflictPayloadJson,
+    retryCount, nextAttemptEpochMillis, updatedAtEpochMillis
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateInspectionFull:
+UPDATE LocalInspectionEntity
+SET structureId = ?, inspectorId = ?, inspectorName = ?, version = ?,
+    clientCapturedAtEpochMillis = ?, latitude = ?, longitude = ?, severity = ?,
+    checklistAnswersJson = ?, previousHash = ?, recordHash = ?, syncState = ?,
+    serverConflictPayloadJson = ?, retryCount = ?, nextAttemptEpochMillis = ?, updatedAtEpochMillis = ?
+WHERE recordId = ?;
+
+selectInspectionById:
+SELECT * FROM LocalInspectionEntity WHERE recordId = ?;
+
+selectInspectionsByStructure:
+SELECT * FROM LocalInspectionEntity WHERE structureId = ? ORDER BY updatedAtEpochMillis DESC;
+
+selectDraftForStructure:
+SELECT * FROM LocalInspectionEntity WHERE structureId = ? AND syncState = 'DRAFT' ORDER BY updatedAtEpochMillis DESC LIMIT 1;
+
+selectLatestSealedHashForStructure:
+SELECT recordHash FROM LocalInspectionEntity
+WHERE structureId = ? AND syncState != 'DRAFT'
+ORDER BY version DESC, clientCapturedAtEpochMillis DESC
+LIMIT 1;
+
+selectAllOutboxRecords:
+SELECT * FROM LocalInspectionEntity WHERE syncState != 'DRAFT' ORDER BY updatedAtEpochMillis DESC;
+
+selectReadyOutboxRecords:
+SELECT * FROM LocalInspectionEntity
+WHERE (syncState = 'QUEUED_FOR_SYNC' OR syncState = 'UPLOADING_MEDIA')
+  AND nextAttemptEpochMillis <= ?
+ORDER BY clientCapturedAtEpochMillis ASC;
+
+updateInspectionSyncState:
+UPDATE LocalInspectionEntity
+SET syncState = ?, serverConflictPayloadJson = ?, retryCount = ?, nextAttemptEpochMillis = ?, updatedAtEpochMillis = ?
+WHERE recordId = ?;
+
+deletePinsForRecord:
+DELETE FROM LocalDefectPinEntity WHERE recordId = ?;
+
+insertPin:
+INSERT OR REPLACE INTO LocalDefectPinEntity(
+    pinId, recordId, pinNumber, normalizedX, normalizedY,
+    crackWidthMm, tiltAngleDegrees, peakVibrationHz,
+    localPhotoUri, photoSha256, markupAnnotationsJson, notes
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectPinsByRecordId:
+SELECT * FROM LocalDefectPinEntity WHERE recordId = ? ORDER BY pinNumber ASC;
+
+insertMediaQueueIgnore:
+INSERT OR IGNORE INTO MediaUploadQueueEntity(
+    mediaId, recordId, pinId, localFilePath, photoSha256,
+    byteSize, uploadedBytes, uploadStatus, retryCount, serverStorageUrl, updatedAtEpochMillis
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateMediaQueue:
+UPDATE MediaUploadQueueEntity
+SET recordId = ?, pinId = ?, localFilePath = ?, photoSha256 = ?,
+    byteSize = ?, uploadedBytes = ?, uploadStatus = ?, retryCount = ?,
+    serverStorageUrl = ?, updatedAtEpochMillis = ?
+WHERE mediaId = ?;
+
+selectMediaForRecord:
+SELECT * FROM MediaUploadQueueEntity WHERE recordId = ? ORDER BY mediaId ASC;
+
+selectPendingMediaForRecord:
+SELECT * FROM MediaUploadQueueEntity
+WHERE recordId = ? AND uploadStatus != 'UPLOADED'
+ORDER BY mediaId ASC;
+
+markMediaUploaded:
+UPDATE MediaUploadQueueEntity
+SET uploadStatus = 'UPLOADED', uploadedBytes = byteSize, serverStorageUrl = ?, updatedAtEpochMillis = ?
+WHERE mediaId = ?;
+
+markMediaFailed:
+UPDATE MediaUploadQueueEntity
+SET uploadStatus = 'FAILED', retryCount = retryCount + 1, updatedAtEpochMillis = ?
+WHERE mediaId = ?;
+
+insertSyncAttemptLog:
+INSERT INTO SyncAttemptLogEntity(recordId, attemptedAtEpochMillis, httpStatusCode, outcome, detail)
+VALUES (?, ?, ?, ?, ?);
+
+selectRecentSyncLogs:
+SELECT * FROM SyncAttemptLogEntity ORDER BY attemptedAtEpochMillis DESC, logId DESC LIMIT 100;
