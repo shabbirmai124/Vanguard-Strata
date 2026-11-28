@@ -71,7 +71,7 @@ class SchemaMigrationRunner(
             applySingleMigration(migration)
             appliedCount++
         }
-        return appliedCount
+        return existing.size + appliedCount
     }
 
     private fun fetchAppliedChecksums(): Map<Int, String> = transaction(db = database) {
