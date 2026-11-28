@@ -11,7 +11,9 @@ object ApiRoutes {
 
     const val STRUCTURES = "/api/v1/structures"
     const val MEDIA_UPLOAD = "/api/v1/media/upload"
+    const val MEDIA_DOWNLOAD_TEMPLATE = "/api/v1/media/{filename}"
     const val LEDGER_SYNC = "/api/v1/ledger/sync"
+    const val LEDGER_CHAIN_TEMPLATE = "/api/v1/ledger/{structureId}/chain"
     const val COMMAND_STREAM_WS = "/ws/v1/command-stream"
 
     const val HEALTH_LIVE = "/health/live"
@@ -24,4 +26,5 @@ object ApiRoutes {
     const val QUERY_STRUCTURE_ID = "structureId"
 
     fun ledgerChain(structureId: String): String = "/api/v1/ledger/$structureId/chain"
+    fun mediaDownload(filename: String): String = "/api/v1/media/$filename"
 }

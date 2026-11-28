@@ -170,7 +170,10 @@ class LocalLedgerRepository(
                 .selectInspectionsByStructure(payload.structureId)
                 .executeAsList()
                 .filter { it.syncState != SyncState.DRAFT.name }
-                .maxWithOrNull(compareBy<io.vanguard.strata.db.LocalInspectionEntity> { it.version }.thenBy { it.clientCapturedAtEpochMillis })
+                .maxWithOrNull(
+                    compareBy<io.vanguard.strata.db.LocalInspectionEntity> { it.version }
+                        .thenBy { it.clientCapturedAtEpochMillis }
+                )
             val latestSealedHash = latestSealed?.recordHash
                 ?: structure.latestRecordHash.ifBlank { LedgerHasher.GENESIS_HASH }
             val effectiveVersion = maxOf(

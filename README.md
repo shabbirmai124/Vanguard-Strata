@@ -132,30 +132,33 @@ sequenceDiagram
 
 ## Repository Folder & File Map
 
+Every folder and Kotlin source file is organized by strict layer ownership so shared contracts, backend services, offline storage, hardware sensors, and UI screens remain cleanly decoupled.
+
 ```text
 vanguard-strata/
-├── build.gradle.kts
-├── settings.gradle.kts
-├── gradle.properties
-├── gradlew / gradlew.bat
-├── Dockerfile
-├── docker-compose.yml
-├── README.md
+├── build.gradle.kts                                    # Root plugin declarations (apply false)
+├── settings.gradle.kts                                 # Multi-module Gradle graph & build-logic includeBuild
+├── gradle.properties                                   # JVM heap (-Xmx2048m), Android SDK 36, parallel flags
+├── gradlew / gradlew.bat                               # Gradle 9.3.1 wrapper launchers
+├── Dockerfile                                          # Multi-stage JDK 21 builder + JRE 21 Alpine Ktor runtime
+├── docker-compose.yml                                  # PostgreSQL 16 + Ktor server stack with health checks
+├── README.md                                           # Architecture, 10 feature views, folder map, quick start
+├── .github/workflows/ci.yml                            # CI pipeline running Detekt, tests, APK, Desktop, Server dist
 ├── config/
 │   └── detekt/
-│       └── detekt.yml                                  # Strict Kotlin static analysis (warningsAsErrors=true)
+│       └── detekt.yml                                  # Static analysis rules (warningsAsErrors=true)
 ├── gradle/
-│   ├── libs.versions.toml                              # Centralized KMP, Compose, Ktor, SQLDelight, AGP catalog
+│   ├── libs.versions.toml                              # Single source of truth for KMP, Compose, Ktor, AGP versions
 │   └── wrapper/
 │       ├── gradle-wrapper.jar
-│       └── gradle-wrapper.properties                   # Gradle 9.3.1 distribution
+│       └── gradle-wrapper.properties                   # Pinned Gradle 9.3.1 distribution URL
 ├── docs/
-│   ├── adr/
+│   ├── adr/                                            # Architecture Decision Records (001-004)
 │   │   ├── 001-sqldelight-transactional-outbox.md
 │   │   ├── 002-optimistic-locking-409-three-way-merge.md
 │   │   ├── 003-canonical-string-sha256-hash-chaining.md
 │   │   └── 004-low-pass-gravity-isolation-60hz-telemetry.md
-│   └── images/
+│   └── images/                                         # 10 feature showcase visuals embedded in README.md
 │       ├── 01_command_center_ops_board.jpg
 │       ├── 02_field_blueprint_workspace.jpg
 │       ├── 03_hardware_telemetry_suite.jpg
@@ -167,149 +170,146 @@ vanguard-strata/
 │       ├── 09_cryptographic_audit_console.svg
 │       └── 10_schema_builder_and_sync_pipeline.svg
 ├── build-logic/                                        # Custom Kotlin DSL Gradle Convention Plugins
-│   ├── build.gradle.kts
-│   ├── settings.gradle.kts
+│   ├── build.gradle.kts                                # Convention plugin classpath dependencies
+│   ├── settings.gradle.kts                             # Imports root version catalog into build-logic
 │   └── src/main/kotlin/
-│       ├── strata.compose.feature.gradle.kts
-│       ├── strata.detekt.gradle.kts
-│       ├── strata.kmp.library.gradle.kts
-│       └── strata.ktor.server.gradle.kts
-├── strata-contracts/                                   # Pure KMP Shared Domain & Cryptographic Contracts
+│       ├── strata.compose.feature.gradle.kts           # Shared Compose Multiplatform (Android + Desktop) setup
+│       ├── strata.detekt.gradle.kts                    # Shared Detekt configuration applied across modules
+│       ├── strata.kmp.library.gradle.kts               # Pure KMP library targets (JVM + Android)
+│       └── strata.ktor.server.gradle.kts               # JVM Ktor backend plugin & packaging setup
+├── strata-contracts/                                   # Layer 1: Pure KMP Shared Domain & Protocol Contracts
 │   ├── build.gradle.kts
 │   └── src/
 │       ├── commonMain/kotlin/io/vanguard/strata/contracts/
-│       │   ├── ApiRoutes.kt
-│       │   ├── InspectionModels.kt
-│       │   ├── InspectionValidator.kt
-│       │   ├── LedgerHasher.kt
-│       │   ├── StrataClock.kt
-│       │   ├── StrataResult.kt
-│       │   └── StrataValueTypes.kt
+│       │   ├── ApiRoutes.kt                            # Centralized HTTP/WS paths, query keys, and header names
+│       │   ├── InspectionModels.kt                     # @Serializable DTOs, polymorphic checklist fields & answers
+│       │   ├── InspectionValidator.kt                  # Shared schema & coordinate validation (client + server)
+│       │   ├── LedgerHasher.kt                         # Canonical SHA-256 record hashing, chain audit, 8 KB hashing
+│       │   ├── StrataClock.kt                          # Deterministic injectable clock interface
+│       │   ├── StrataResult.kt                         # Typed StrataResult<D, E> and sealed StrataError hierarchy
+│       │   └── StrataValueTypes.kt                     # @JvmInline value classes (StructureId, Sha256Hex, Millimeters)
 │       └── commonTest/kotlin/io/vanguard/strata/contracts/
-│           ├── InspectionValidatorTest.kt
-│           └── LedgerHasherTest.kt
-├── strata-engine-server/                               # Pure Kotlin Ktor Netty Backend + Exposed DSL
+│           ├── InspectionValidatorTest.kt              # Schema & conditional hazard validation unit tests
+│           └── LedgerHasherTest.kt                     # Deterministic hash-chaining & tamper detection tests
+├── strata-engine-server/                               # Layer 2: Ktor Netty Backend + Exposed DSL + PostgreSQL/H2
 │   ├── build.gradle.kts
 │   └── src/
 │       ├── main/
 │       │   ├── kotlin/io/vanguard/strata/server/
-│       │   │   ├── Application.kt
-│       │   │   ├── config/ServerConfig.kt
+│       │   │   ├── Application.kt                      # Ktor engine bootstrap, plugins, JWT auth, dependency wiring
+│       │   │   ├── config/ServerConfig.kt              # Env-driven port, DB URL, JWT secret, media dir (H2 fallback)
 │       │   │   ├── db/
-│       │   │   │   ├── DataSeeder.kt
-│       │   │   │   ├── DatabaseFactory.kt
-│       │   │   │   ├── SchemaMigrationRunner.kt
-│       │   │   │   ├── StrataRepositories.kt
-│       │   │   │   └── Tables.kt
-│       │   │   ├── media/MediaStorageService.kt
+│       │   │   │   ├── Tables.kt                       # 6 Exposed DSL tables (users, tokens, structures, records, pins, audit)
+│       │   │   │   ├── SchemaMigrationRunner.kt        # Pure-Kotlin versioned SQL migration runner (V1, V2)
+│       │   │   │   ├── DatabaseFactory.kt              # HikariCP pool init, migration trigger, readiness probe
+│       │   │   │   ├── DataSeeder.kt                   # Seeds inspector/supervisor users & BR-204, TN-09, BR-118
+│       │   │   │   └── StrataRepositories.kt           # RepeatableRead ledger commit, HTTP 409 lock, chain queries
+│       │   │   ├── media/MediaStorageService.kt        # 8 KB streaming media ingestion, SHA-256 verify, retrieval
 │       │   │   ├── routes/
-│       │   │   │   ├── StrataRoutes.kt
-│       │   │   │   └── TelemetryHub.kt
+│       │   │   │   ├── StrataRoutes.kt                 # Auth, structures, media upload/download, ledger sync, WS
+│       │   │   │   └── TelemetryHub.kt                 # SharedFlow event fan-out for /ws/v1/command-stream
 │       │   │   └── security/
-│       │   │       ├── AuthService.kt
-│       │   │       └── PureKotlinPasswordHasher.kt
-│       │   └── resources/logback.xml
+│       │   │       ├── AuthService.kt                  # HS256 JWT mint/verify + refresh token family rotation
+│       │   │       └── PureKotlinPasswordHasher.kt     # Constant-time PBKDF2-HMAC-SHA256 password hashing
+│       │   └── resources/logback.xml                   # Structured JSON logging configuration
 │       └── test/kotlin/io/vanguard/strata/server/
-│           └── StrataServerIntegrationTest.kt
-├── strata-terminal-client/                             # Compose Multiplatform Shared Client Modules
-│   ├── build.gradle.kts
-│   ├── core-model/
+│           └── StrataServerIntegrationTest.kt          # Full Ktor testApplication HTTP, 409, tamper, RBAC, health tests
+├── strata-terminal-client/                             # Layer 3: Shared Compose Multiplatform Client Modules
+│   ├── build.gradle.kts                                # Convenience :strata-terminal-client:run task alias
+│   ├── core-model/                                     # Client-only models & platform interfaces (zero UI/DB deps)
 │   │   ├── build.gradle.kts
 │   │   └── src/commonMain/kotlin/io/vanguard/strata/client/model/
-│   │       └── ClientModels.kt
-│   ├── core-database/
+│   │       └── ClientModels.kt                         # CachedStructure, DraftInspectionPayload, CredentialStore
+│   ├── core-database/                                  # SQLDelight Single Source of Truth (SSOT) & Outbox
 │   │   ├── build.gradle.kts
 │   │   └── src/
 │   │       ├── commonMain/
-│   │       │   ├── sqldelight/io/vanguard/strata/db/StrataLedger.sq
+│   │       │   ├── sqldelight/io/vanguard/strata/db/StrataLedger.sq   # Tables & explicit upsert/outbox SQL queries
 │   │       │   └── kotlin/io/vanguard/strata/client/database/
-│   │       │       ├── LocalLedgerMappers.kt
-│   │       │       ├── LocalLedgerRepository.kt
-│   │       │       └── StrataDriverFactory.kt
-│   │       ├── androidMain/kotlin/io/vanguard/strata/client/database/
-│   │       │   └── StrataDriverFactory.android.kt
-│   │       ├── jvmMain/kotlin/io/vanguard/strata/client/database/
-│   │       │   └── StrataDriverFactory.jvm.kt
-│   │       └── jvmTest/kotlin/io/vanguard/strata/client/database/
-│   │           └── LocalLedgerRepositoryTest.kt
-│   ├── core-network/
+│   │       │       ├── LocalLedgerMappers.kt           # Maps SQLDelight entities to domain models
+│   │       │       ├── LocalLedgerRepository.kt        # Atomic draft autosave, SHA-256 seal, outbox & 409 merge
+│   │       │       └── StrataDriverFactory.kt          # Expect driver factory + PRAGMA integrity check contract
+│   │       ├── androidMain/.../StrataDriverFactory.android.kt         # AndroidSqliteDriver + foreign_key_check
+│   │       ├── jvmMain/.../StrataDriverFactory.jvm.kt                 # JdbcSqliteDriver for Desktop & JVM tests
+│   │       └── jvmTest/.../LocalLedgerRepositoryTest.kt               # Transactional outbox & conflict state tests
+│   ├── core-network/                                   # Ktor HTTP/WS Client & Encrypted Credential Vaults
 │   │   ├── build.gradle.kts
 │   │   └── src/
 │   │       ├── commonMain/kotlin/io/vanguard/strata/client/network/
-│   │       │   ├── InMemoryCredentialStore.kt
-│   │       │   ├── KtorStrataRemoteApi.kt
-│   │       │   ├── PlatformNetworkSupport.kt
-│   │       │   └── SingleFlightTokenRefresher.kt
-│   │       ├── androidMain/kotlin/io/vanguard/strata/client/network/
-│   │       │   ├── AndroidKeystoreCredentialStore.kt
-│   │       │   └── PlatformNetworkSupport.android.kt
-│   │       ├── jvmMain/kotlin/io/vanguard/strata/client/network/
-│   │       │   ├── DesktopEncryptedCredentialStore.kt
-│   │       │   └── PlatformNetworkSupport.jvm.kt
-│   │       └── commonTest/kotlin/io/vanguard/strata/client/network/
-│   │           └── SingleFlightTokenRefresherTest.kt
-│   ├── core-sync/
+│   │       │   ├── KtorStrataRemoteApi.kt              # Typed REST client, multipart uploader, filtered WS stream
+│   │       │   ├── SingleFlightTokenRefresher.kt       # Mutex-guarded single-flight 401 token refresh
+│   │       │   ├── InMemoryCredentialStore.kt          # Ephemeral store for unit/integration tests
+│   │       │   └── PlatformNetworkSupport.kt           # Expect HTTP engine & Okio file streamer factories
+│   │       ├── androidMain/.../AndroidKeystoreCredentialStore.kt      # AES-256-GCM hardware-backed Keystore vault
+│   │       ├── androidMain/.../PlatformNetworkSupport.android.kt      # OkHttp engine & Android file streamer
+│   │       ├── jvmMain/.../DesktopEncryptedCredentialStore.kt         # AES-GCM encrypted local file vault for Desktop
+│   │       ├── jvmMain/.../PlatformNetworkSupport.jvm.kt              # CIO engine & JVM file streamer
+│   │       └── commonTest/.../SingleFlightTokenRefresherTest.kt       # Concurrent 401 refresh deduplication tests
+│   ├── core-sync/                                      # Offline Sync Engine & Backoff Scheduler
 │   │   ├── build.gradle.kts
 │   │   └── src/
 │   │       ├── commonMain/kotlin/io/vanguard/strata/client/sync/
-│   │       │   ├── BackoffCalculator.kt
-│   │       │   └── SyncEngine.kt
-│   │       ├── commonTest/kotlin/io/vanguard/strata/client/sync/
-│   │       │   └── BackoffCalculatorTest.kt
-│   │       └── jvmTest/kotlin/io/vanguard/strata/client/sync/
-│   │           └── SyncEngineTest.kt
-│   ├── core-telemetry/
+│   │       │   ├── SyncEngine.kt                       # Mutex-serialized media-first outbox flush & 409 handler
+│   │       │   └── BackoffCalculator.kt                # Capped exponential backoff (2s..300s) with 50%-100% jitter
+│   │       ├── commonTest/.../BackoffCalculatorTest.kt # Backoff bounds & jitter distribution tests
+│   │       └── jvmTest/.../SyncEngineTest.kt           # Resumable media skip, 409 conflict, and retry tests
+│   ├── core-telemetry/                                 # Hardware Sensor DSP & Media Flattening Contracts
 │   │   ├── build.gradle.kts
 │   │   └── src/
 │   │       ├── commonMain/kotlin/io/vanguard/strata/client/telemetry/
-│   │       │   ├── StructuralSignalProcessor.kt
-│   │       │   ├── SyntheticTelemetrySource.kt
-│   │       │   └── TelemetryContracts.kt
-│   │       ├── jvmMain/kotlin/io/vanguard/strata/client/telemetry/
-│   │       │   └── JvmMediaCaptureBridge.kt
-│   │       └── commonTest/kotlin/io/vanguard/strata/client/telemetry/
-│   │           └── StructuralSignalProcessorTest.kt
-│   ├── core-designsystem/
+│   │       │   ├── TelemetryContracts.kt               # StructuralTelemetrySource, MediaCaptureBridge, frames
+│   │       │   ├── StructuralSignalProcessor.kt        # alpha=0.85 gravity filter, tare offset, 120-sample ring
+│   │       │   └── SyntheticTelemetrySource.kt         # Realistic 60 Hz synthetic waveform (Desktop & emulator)
+│   │       ├── jvmMain/.../JvmMediaCaptureBridge.kt    # Desktop AWT vector flattening + streaming SHA-256
+│   │       └── commonTest/.../StructuralSignalProcessorTest.kt        # Gravity filter, tare & frequency DSP tests
+│   ├── core-designsystem/                              # Monochrome UI Theme & Zero-Allocation Canvases
 │   │   ├── build.gradle.kts
 │   │   └── src/commonMain/kotlin/io/vanguard/strata/client/designsystem/
-│   │       ├── StrataCanvas.kt
-│   │       ├── StrataComponents.kt
-│   │       └── StrataTheme.kt
-│   └── composeApp/
+│   │       ├── StrataTheme.kt                          # Black/grey/white palette, semantic accents, tabular mono type
+│   │       ├── StrataComponents.kt                     # Hairline panels, 48dp touch buttons, status badges, sync bar
+│   │       └── StrataCanvas.kt                         # BlueprintPinCanvas (0.5x-8.0x), inclinometer, oscilloscope
+│   └── composeApp/                                     # MVI Screens, ViewModels, DI & Desktop Entry Point
 │       ├── build.gradle.kts
 │       └── src/
 │           ├── commonMain/kotlin/io/vanguard/strata/
 │           │   ├── app/
-│           │   │   ├── ClientKoinModule.kt
-│           │   │   └── StrataNavigationShell.kt
+│           │   │   ├── ClientKoinModule.kt             # Shared Koin DI graph wiring DB, Network, Sync, VMs
+│           │   │   └── StrataNavigationShell.kt        # Type-safe StrataRoute navigation & safe-area container
 │           │   ├── commandcenter/
-│           │   │   ├── CommandCenterViewModel.kt
-│           │   │   └── CommandCenterViews.kt
+│           │   │   ├── CommandCenterViewModel.kt       # Desktop/Supervisor MVI state, WS feed, chain audit
+│           │   │   └── CommandCenterViews.kt           # Ops Board, Heatmap, Audit Console, Schema Builder views
 │           │   └── field/
-│           │       ├── BlueprintWorkspaceScreen.kt
-│           │       ├── BootAndAuthScreens.kt
-│           │       ├── ChecklistSealerScreen.kt
-│           │       ├── CrackMarkupStudioScreen.kt
-│           │       ├── DiagnosticsSuiteScreen.kt
-│           │       ├── OfflineDemoSeed.kt
-│           │       ├── OutboxConflictScreen.kt
-│           │       └── StructureHubScreen.kt
+│           │       ├── BootAndAuthScreens.kt           # Cold-start PRAGMA/Keystore probe & Sign-In / Demo launch
+│           │       ├── StructureHubScreen.kt           # Asset search, category filters, sync status & Sign-Out
+│           │       ├── BlueprintWorkspaceScreen.kt     # ActiveInspectionCoordinator (300ms autosave) & pin editor
+│           │       ├── DiagnosticsSuiteScreen.kt       # Lifecycle-gated inclinometer, oscilloscope & 3s burst
+│           │       ├── CrackMarkupStudioScreen.kt      # Vector circle/arrow/callout canvas & photo SHA-256 sealer
+│           │       ├── ChecklistSealerScreen.kt        # Polymorphic checklist renderer & SHA-256 ledger sealer
+│           │       ├── OutboxConflictScreen.kt         # Outbox monitor, sync logs & HTTP 409 three-way merger
+│           │       └── OfflineDemoSeed.kt              # Offline AASHTO/Eurocode fallback seed & 409 simulator
 │           ├── desktopMain/kotlin/io/vanguard/strata/desktop/
-│           │   └── Main.kt
+│           │   └── Main.kt                             # Compose Desktop entry point (Koin + SQLite + Window)
 │           └── desktopTest/kotlin/io/vanguard/strata/field/
-│               └── FieldTerminalViewModelTest.kt
-└── strata-android-app/                                 # Android Application Host
-    ├── build.gradle.kts
+│               └── FieldTerminalViewModelTest.kt       # End-to-end ViewModel tests (Boot, Auth, Draft, Seal, 409)
+└── strata-android-app/                                 # Layer 4: Thin Android Platform Host APK
+    ├── build.gradle.kts                                # Android application config (compileSdk 36, Compose, Koin)
     └── src/main/
-        ├── AndroidManifest.xml
-        ├── res/
+        ├── AndroidManifest.xml                         # Permissions, cleartext local dev, MainActivity launcher
+        ├── res/                                        # Launcher vector drawable & Android backup rules
         └── kotlin/io/vanguard/strata/android/
-            ├── AndroidCameraMediaBridge.kt
-            ├── AndroidStructuralSensorManager.kt
-            ├── MainActivity.kt
-            ├── OutboxSyncWorker.kt
-            └── StrataApplication.kt
+            ├── StrataApplication.kt                    # Starts Koin with Android drivers, Keystore, sensors, camera
+            ├── MainActivity.kt                         # Hosts VanguardStrataRoot, lifecycle state, network listener
+            ├── AndroidStructuralSensorManager.kt       # TYPE_ACCELEROMETER callbackFlow w/ emulator fallback
+            ├── AndroidCameraMediaBridge.kt             # CameraX capture, 2048px downsample, vector burn-in, SHA-256
+            └── OutboxSyncWorker.kt                     # WorkManager background outbox sync on NetworkType.CONNECTED
 ```
+
+### How Modules & Files Interconnect
+
+1. **Shared Protocol & Validation (`:strata-contracts`):** Both `:strata-engine-server` and `:strata-terminal-client:*` depend on `:strata-contracts`. `ApiRoutes` defines every REST and WebSocket route once (`AUTH_*`, `STRUCTURES`, `MEDIA_UPLOAD`, `MEDIA_DOWNLOAD_TEMPLATE`, `LEDGER_SYNC`, `LEDGER_CHAIN_TEMPLATE`, `COMMAND_STREAM_WS`), while `LedgerHasher` and `InspectionValidator` run identical cryptographic and schema checks on client and server.
+2. **Dependency Injection Wiring (`ClientKoinModule.kt`):** Platform entry points (`StrataApplication.kt` on Android and `desktop/Main.kt` on Desktop) call `strataSharedClientModule(...)`, supplying only platform-specific implementations (`StrataDriverFactory`, `CredentialStore`, `StructuralTelemetrySource`, `MediaCaptureBridge`). All ViewModels, `LocalLedgerRepository`, `KtorStrataRemoteApi`, `SyncEngine`, and `ActiveInspectionCoordinator` are shared across both platforms.
+3. **Offline-First SSOT Flow:** UI screens in `composeApp` never read raw network responses directly. `KtorStrataRemoteApi` fetches/pushes via Ktor, `SyncEngine` writes outcomes into `LocalLedgerRepository` (SQLDelight), and ViewModels observe reactive SQLDelight `Flow` streams exclusively.
+4. **Session & Route Lifecycle (`StrataNavigationShell.kt`):** `VanguardStrataRoot` boots through `BootIntegrityScreen` (verifying SQLite + Keystore), routes to `AuthScreen` or directly into `StructureHubScreen` / `CommandCenterScreen`, and connects `BlueprintWorkspaceScreen` -> `DiagnosticsSuiteScreen` / `CrackMarkupStudioScreen` / `ChecklistSealerScreen` -> `OutboxConflictScreen`. Signing out revokes the server refresh token (`POST /api/v1/auth/logout`), clears the encrypted vault, and resets `ActiveInspectionCoordinator`.
 
 ---
 

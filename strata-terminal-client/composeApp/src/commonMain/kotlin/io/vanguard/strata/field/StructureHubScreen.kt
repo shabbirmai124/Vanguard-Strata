@@ -36,8 +36,10 @@ import io.vanguard.strata.client.designsystem.SyncTelemetryTopBar
 import io.vanguard.strata.client.model.CachedStructure
 import io.vanguard.strata.client.model.CredentialStore
 import io.vanguard.strata.client.model.SyncBannerStatus
+import io.vanguard.strata.client.network.StrataRemoteApi
 import io.vanguard.strata.client.sync.SyncEngine
 import io.vanguard.strata.contracts.LedgerHasher
+import io.vanguard.strata.contracts.StrataResult
 import io.vanguard.strata.contracts.StructureCategory
 import io.vanguard.strata.contracts.SyncState
 import kotlinx.coroutines.CoroutineScope
@@ -82,7 +84,9 @@ sealed interface StructureHubEffect {
 class StructureHubViewModel(
     localRepository: LocalLedgerRepository,
     private val syncEngine: SyncEngine,
+    private val remoteApi: StrataRemoteApi,
     private val credentialStore: CredentialStore,
+    private val coordinator: ActiveInspectionCoordinator,
     private val scope: CoroutineScope
 ) {
     private val searchQuery = MutableStateFlow("")
@@ -142,6 +146,11 @@ class StructureHubViewModel(
                 _effects.send(StructureHubEffect.NavigateToCommandCenter)
             }
             StructureHubIntent.SignOut -> scope.launch {
+                val refreshToken = (credentialStore.readTokens() as? StrataResult.Success)?.data?.refreshToken
+                if (!refreshToken.isNullOrBlank()) {
+                    remoteApi.logout(refreshToken)
+                }
+                coordinator.clearSession()
                 credentialStore.clearTokens()
                 _effects.send(StructureHubEffect.SignedOut)
             }

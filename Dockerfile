@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl unzip \
     && mv "${ANDROID_HOME}/cmdline-tools/cmdline-tools" "${ANDROID_HOME}/cmdline-tools/latest" \
     && rm /tmp/cmdline-tools.zip \
     && yes | sdkmanager --licenses >/dev/null \
-    && sdkmanager "platforms;android-37" >/dev/null \
+    && sdkmanager "platforms;android-36" >/dev/null \
     && rm -rf /var/lib/apt/lists/*
 
 COPY gradle gradle

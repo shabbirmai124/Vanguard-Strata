@@ -44,6 +44,7 @@ import io.vanguard.strata.contracts.CreateStructureRequest
 import io.vanguard.strata.contracts.DemoSessionRequest
 import io.vanguard.strata.contracts.InspectionLedgerRecord
 import io.vanguard.strata.contracts.LoginRequest
+import io.vanguard.strata.contracts.LogoutRequest
 import io.vanguard.strata.contracts.MediaUploadReceipt
 import io.vanguard.strata.contracts.RefreshTokenRequest
 import io.vanguard.strata.contracts.StrataError
@@ -54,6 +55,7 @@ import io.vanguard.strata.contracts.UserRole
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -62,6 +64,7 @@ import okio.IOException
 interface StrataRemoteApi {
     suspend fun login(email: String, password: String): StrataResult<AuthTokens, StrataError>
     suspend fun launchDemoSession(role: UserRole): StrataResult<AuthTokens, StrataError>
+    suspend fun logout(refreshToken: String): StrataResult<Unit, StrataError>
     suspend fun fetchStructures(
         modifiedSinceEpoch: Long? = null,
         region: String? = null
@@ -174,6 +177,19 @@ class KtorStrataRemoteApi(
             }
         }
 
+    override suspend fun logout(refreshToken: String): StrataResult<Unit, StrataError> =
+        safeHttpCall {
+            val response = authClient.post("$normalizedBaseUrl${ApiRoutes.AUTH_LOGOUT}") {
+                contentType(ContentType.Application.Json)
+                setBody(LogoutRequest(refreshToken))
+            }
+            if (response.status.value in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+                StrataResult.Success(Unit)
+            } else {
+                StrataResult.Failure(StrataError.ServerFailure(response.status.value, "HTTP ${response.status.value}"))
+            }
+        }
+
     override suspend fun fetchStructures(
         modifiedSinceEpoch: Long?,
         region: String?
@@ -258,45 +274,64 @@ class KtorStrataRemoteApi(
                 delay(WS_RECONNECT_DELAY_MS)
                 continue
             }
-            try {
-                apiClient.webSocket(
-                    urlString = "$wsBase${ApiRoutes.COMMAND_STREAM_WS}",
-                    request = {
-                        if (!structureIdFilter.isNullOrBlank()) {
-                            parameter(ApiRoutes.QUERY_STRUCTURE_ID, structureIdFilter)
-                        }
-                        if (!regionFilter.isNullOrBlank()) {
-                            parameter(ApiRoutes.QUERY_REGION, regionFilter)
-                        }
-                    }
-                ) {
-                    for (frame in incoming) {
-                        if (frame is Frame.Text) {
-                            val envelope = runCatching {
-                                json.decodeFromString<TelemetryEnvelope>(frame.readText())
-                            }.getOrNull()
-                            if (envelope != null) {
-                                emit(envelope)
-                            }
-                        }
+            runWebSocketAttempt(wsBase, token, structureIdFilter, regionFilter)
+            delay(WS_RECONNECT_DELAY_MS)
+        }
+    }
+
+    private suspend fun FlowCollector<TelemetryEnvelope>.runWebSocketAttempt(
+        wsBase: String,
+        token: String,
+        structureIdFilter: String?,
+        regionFilter: String?
+    ) {
+        try {
+            streamWebSocketSession(wsBase, token, structureIdFilter, regionFilter)
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (ex: IOException) {
+            println("telemetry ws disconnected: ${ex.message ?: "io error"}")
+        } catch (ex: HttpRequestTimeoutException) {
+            println("telemetry ws timeout: ${ex.message ?: "request timeout"}")
+        } catch (ex: ConnectTimeoutException) {
+            println("telemetry ws connect timeout: ${ex.message ?: "connect timeout"}")
+        } catch (ex: SocketTimeoutException) {
+            println("telemetry ws socket timeout: ${ex.message ?: "socket timeout"}")
+        } catch (ex: ResponseException) {
+            println("telemetry ws handshake rejected: ${ex.response.status}")
+        } catch (ex: IllegalStateException) {
+            println("telemetry ws unavailable: ${ex.message ?: "illegal state"}")
+        }
+    }
+
+    private suspend fun FlowCollector<TelemetryEnvelope>.streamWebSocketSession(
+        wsBase: String,
+        token: String,
+        structureIdFilter: String?,
+        regionFilter: String?
+    ) {
+        apiClient.webSocket(
+            urlString = "$wsBase${ApiRoutes.COMMAND_STREAM_WS}",
+            request = {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                if (!structureIdFilter.isNullOrBlank()) {
+                    parameter(ApiRoutes.QUERY_STRUCTURE_ID, structureIdFilter)
+                }
+                if (!regionFilter.isNullOrBlank()) {
+                    parameter(ApiRoutes.QUERY_REGION, regionFilter)
+                }
+            }
+        ) {
+            for (frame in incoming) {
+                if (frame is Frame.Text) {
+                    val envelope = runCatching {
+                        json.decodeFromString<TelemetryEnvelope>(frame.readText())
+                    }.getOrNull()
+                    if (envelope != null) {
+                        emit(envelope)
                     }
                 }
-            } catch (ex: CancellationException) {
-                throw ex
-            } catch (ex: IOException) {
-                println("telemetry ws disconnected: ${ex.message ?: "io error"}")
-            } catch (ex: HttpRequestTimeoutException) {
-                println("telemetry ws timeout: ${ex.message ?: "request timeout"}")
-            } catch (ex: ConnectTimeoutException) {
-                println("telemetry ws connect timeout: ${ex.message ?: "connect timeout"}")
-            } catch (ex: SocketTimeoutException) {
-                println("telemetry ws socket timeout: ${ex.message ?: "socket timeout"}")
-            } catch (ex: ResponseException) {
-                println("telemetry ws handshake rejected: ${ex.response.status}")
-            } catch (ex: IllegalStateException) {
-                println("telemetry ws unavailable: ${ex.message ?: "illegal state"}")
             }
-            delay(WS_RECONNECT_DELAY_MS)
         }
     }
 
@@ -370,7 +405,8 @@ class KtorStrataRemoteApi(
     private fun isUnauthenticatedPath(path: String): Boolean =
         path.endsWith(ApiRoutes.AUTH_LOGIN) ||
             path.endsWith(ApiRoutes.AUTH_REFRESH) ||
-            path.endsWith(ApiRoutes.AUTH_DEMO_SESSION)
+            path.endsWith(ApiRoutes.AUTH_DEMO_SESSION) ||
+            path.endsWith(ApiRoutes.AUTH_LOGOUT)
 
     companion object {
         private const val CONNECT_TIMEOUT_MS = 10_000L

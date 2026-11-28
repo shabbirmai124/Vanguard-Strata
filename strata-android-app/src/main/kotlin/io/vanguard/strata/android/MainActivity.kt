@@ -1,6 +1,5 @@
 package io.vanguard.strata.android
 
-import android.Manifest
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -8,7 +7,6 @@ import android.net.NetworkRequest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,19 +32,9 @@ class MainActivity : ComponentActivity() {
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
-    private val cameraPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            (mediaCaptureBridge as? AndroidCameraMediaBridge)?.bindCameraUseCase(this)
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!mediaCaptureBridge.hasCameraPermission()) {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        } else {
+        if (mediaCaptureBridge.hasCameraPermission()) {
             (mediaCaptureBridge as? AndroidCameraMediaBridge)?.bindCameraUseCase(this)
         }
         registerNetworkRestorationCallback()

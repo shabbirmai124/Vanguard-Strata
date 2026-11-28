@@ -251,6 +251,12 @@ class ActiveInspectionCoordinator(
         return sealed
     }
 
+    fun clearSession() {
+        _draft.value = null
+        _activeStructure.value = null
+        _selectedPinId.value = null
+    }
+
     private fun updatePin(pinId: String, transform: (DraftPinInput) -> DraftPinInput) {
         val current = _draft.value ?: return
         _draft.value = current.copy(

@@ -83,7 +83,7 @@ fun strataSharedClientModule(
         BootIntegrityViewModel(probe, get(), get())
     }
     single { AuthViewModel(get(), get(), get(), get(), get(), get()) }
-    single { StructureHubViewModel(get(), get(), get(), get()) }
+    single { StructureHubViewModel(get(), get(), get(), get(), get(), get()) }
     single { BlueprintWorkspaceViewModel(get(), get(), get()) }
     single { DiagnosticsViewModel(get(), get(), get(), get(), get()) }
     single { CrackMarkupViewModel(get(), get(), get()) }

@@ -19,11 +19,11 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Install Android SDK Platform 37
+      - name: Install Android SDK Platform 36
         run: |
           if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
             yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-            "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+            "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
           fi
 
       - name: Setup Gradle

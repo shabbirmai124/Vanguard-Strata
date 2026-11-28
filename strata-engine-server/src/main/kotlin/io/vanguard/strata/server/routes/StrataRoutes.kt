@@ -211,7 +211,7 @@ private fun Route.registerMediaRoutes(
                     uploadResult = mediaStorageService.ingestStream(part.provider(), expectedSha)
                 }
             } finally {
-                part.release()
+                part.dispose()
             }
         }
         val finalResult = uploadResult ?: StrataResult.Failure(
@@ -232,7 +232,7 @@ private fun Route.registerMediaRoutes(
         }
     }
 
-    get("/api/v1/media/{filename}") {
+    get(ApiRoutes.MEDIA_DOWNLOAD_TEMPLATE) {
         val filename = call.parameters["filename"].orEmpty()
         val bytes = mediaStorageService.readVerifiedMediaBytes(filename)
         if (bytes == null) {
@@ -274,7 +274,7 @@ private fun Route.registerLedgerRoutes(
         commitAndBroadcastSync(call, incoming, structure, repositories, mediaStorageService, telemetryHub)
     }
 
-    get("/api/v1/ledger/{structureId}/chain") {
+    get(ApiRoutes.LEDGER_CHAIN_TEMPLATE) {
         val structureId = call.parameters["structureId"].orEmpty()
         call.respond(HttpStatusCode.OK, repositories.getChainForStructure(structureId))
     }
