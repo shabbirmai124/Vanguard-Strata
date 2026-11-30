@@ -142,6 +142,7 @@ vanguard-strata/
 ├── gradlew / gradlew.bat                               # Gradle 9.3.1 wrapper launchers
 ├── Dockerfile                                          # Multi-stage JDK 21 builder + JRE 21 Alpine Ktor runtime
 ├── docker-compose.yml                                  # PostgreSQL 16 + Ktor server stack with health checks
+├── LICENSE                                             # MIT License
 ├── README.md                                           # Architecture, 10 feature views, folder map, quick start
 ├── .github/workflows/ci.yml                            # CI pipeline running Detekt, tests, APK, Desktop, Server dist
 ├── config/
@@ -398,3 +399,9 @@ Android Emulator connects to `http://10.0.2.2:8080` by default (`android:usesCle
 - **Single-Stream `Mutex` Outbox vs. Parallel File Sharding:** `SyncEngine` serializes outbox drainage behind a single `Mutex` and uploads queued photos per inspection before committing the ledger JSON record, guaranteeing strict `previousRecordHash` ordering per structure.
 - **Zero-Crossing Vibration Estimator vs. Full FFT Spectrum:** `StructuralSignalProcessor` tracks dominant-axis zero-crossings inside a 120-sample primitive circular buffer with `alpha = 0.85` gravity removal to stay bounded in allocation at `SENSOR_DELAY_GAME`. Multi-harmonic stay-cable modal analysis can extend this stage with a radix-2 FFT window.
 - **Byte-Range Resumable Media Extension:** `SyncEngine` tracks `MediaUploadStatus` per photo pin in SQLDelight so interrupted inspection batches resume cleanly on remaining unuploaded photos backed by 8 KB streaming SHA-256 verification.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
